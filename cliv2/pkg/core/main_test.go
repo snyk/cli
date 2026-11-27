@@ -1156,7 +1156,7 @@ func (e *wrErr) Unwrap() error { return e.wraps }
 
 func Test_processError(t *testing.T) {
 	t.Run("nil error returns nil", func(t *testing.T) {
-		errorList, err := processError(nil, nil)
+		errorList, err := (&cliRun{}).processError(nil, nil)
 		assert.Nil(t, err)
 		assert.Empty(t, errorList)
 	})
@@ -1167,7 +1167,7 @@ func Test_processError(t *testing.T) {
 		exitErr := cmd.Run()
 		require.Error(t, exitErr)
 
-		errorList, err := processError(exitErr, nil)
+		errorList, err := (&cliRun{}).processError(exitErr, nil)
 		assert.NotNil(t, err)
 		assert.Len(t, errorList, 1)
 
@@ -1182,14 +1182,14 @@ func Test_processError(t *testing.T) {
 		exitErr := cmd.Run()
 		require.Error(t, exitErr)
 
-		errorList, err := processError(exitErr, nil)
+		errorList, err := (&cliRun{}).processError(exitErr, nil)
 		assert.Nil(t, err)
 		assert.Empty(t, errorList)
 	})
 
 	t.Run("ErrorWithExitCode is preserved", func(t *testing.T) {
 		inputErr := &clierrors.ErrorWithExitCode{ExitCode: 1}
-		errorList, err := processError(inputErr, nil)
+		errorList, err := (&cliRun{}).processError(inputErr, nil)
 
 		assert.NotNil(t, err)
 		assert.Len(t, errorList, 1)
@@ -1211,7 +1211,7 @@ func Test_processError(t *testing.T) {
 		otherErr := fmt.Errorf("some other error")
 		errorList := []error{otherErr}
 
-		resultList, err := processError(exitErr, errorList)
+		resultList, err := (&cliRun{}).processError(exitErr, errorList)
 		assert.NotNil(t, err)
 		assert.Len(t, resultList, 2)
 
@@ -1228,7 +1228,7 @@ func Test_processError(t *testing.T) {
 			Level:     "error",
 		}
 
-		errorList, err := processError(snykErr, nil)
+		errorList, err := (&cliRun{}).processError(snykErr, nil)
 		assert.NotNil(t, err)
 		assert.Len(t, errorList, 1)
 
@@ -1244,7 +1244,7 @@ func Test_processError(t *testing.T) {
 			Level:     "error",
 		}
 
-		errorList, err := processError(maintenanceErr, nil)
+		errorList, err := (&cliRun{}).processError(maintenanceErr, nil)
 		assert.NotNil(t, err)
 		assert.Len(t, errorList, 1)
 
@@ -1267,7 +1267,7 @@ func Test_processError(t *testing.T) {
 
 		// Pass exitErr as the main error, maintenance error in the list
 		errorList := []error{maintenanceErr}
-		resultList, err := processError(exitErr, errorList)
+		resultList, err := (&cliRun{}).processError(exitErr, errorList)
 
 		assert.NotNil(t, err)
 		assert.Len(t, resultList, 2)

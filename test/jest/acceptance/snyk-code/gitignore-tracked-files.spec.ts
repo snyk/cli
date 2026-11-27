@@ -272,15 +272,15 @@ const cases: FilterCase[] = [
     expectedOn: ['control.js', 'inside.gen.js'],
   },
   {
-    // Pins a pre-existing leak, unaffected by the flag: `!.git/**` negates the built-in
-    // `**/.git/**` default, so repository internals are scanned. Tracked separately.
-    name: 'GIT: a .gitignore negation of .git/** leaks repository internals',
+    // Excluded folders are skipped while walking, so `!.git/**` cannot negate the built-in
+    // `**/.git/**` default, with or without the flag.
+    name: 'GIT: a .gitignore negation of .git/** does not scan repository internals',
     files: {
       [CONTROL_FILE]: 'const c = 0;\n',
       '.gitignore': '!.git/**\n',
     },
-    expectedOff: [CONTROL_FILE, '.git/planted.js'],
-    expectedOn: [CONTROL_FILE, '.git/planted.js'],
+    expectedOff: [CONTROL_FILE],
+    expectedOn: [CONTROL_FILE],
   },
 ];
 

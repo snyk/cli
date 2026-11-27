@@ -100,6 +100,8 @@ type cliRun struct {
 	// profileErr is the validation error of the profile, when the run could not select it. The run fails with the error
 	// before any command runs, see execute.
 	profileErr error
+	// configFileErr is SNYK-CLI-0041 when SNYK_CONFIG_FILE names a file that cannot be used. Every command fails with it.
+	configFileErr error
 	// config is assigned in execute: first the default configuration, then once by selectProfile, which runs before the
 	// timeout can fire. The teardown reads it from the goroutine of the timeout, which is started after the selection.
 	config       configuration.Configuration
@@ -216,6 +218,10 @@ func (r *cliRun) runMainWorkflow(cmd *cobra.Command, args []string, rawArgs []st
 		return err
 	}
 
+	if r.configFileErr != nil {
+		return r.configFileErr
+	}
+
 	// init UI
 	errorUI := consoleui.WithErrorOutput(os.Stdout)
 	if output_workflow.DefaultOutputIsStructured(r.config) {
@@ -265,6 +271,9 @@ func runWorkflowAndProcessData(ctx context.Context, engine workflow.Engine, logg
 }
 
 func (r *cliRun) defaultCmd(args []string) error {
+	if r.configFileErr != nil {
+		return r.configFileErr
+	}
 	return r.invokeLegacyCLI(args)
 }
 
@@ -584,9 +593,9 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 	// (which reads logging.REDACTION_TERMS off of config) sees these terms on every run, not
 	// just under --debug, without forcing an ORGANIZATION/ORGANIZATION_SLUG network lookup
 	// before the command's own requests run.
-	// A profile that cannot be used must not make the report fall back to the credentials of the default profile.
-	if r.profileErr != nil {
-		r.logger.Printf("Not reporting this command, its profile cannot be used: %v", r.profileErr)
+	// A profile or SNYK_CONFIG_FILE that cannot be used must not make the report fall back to other credentials.
+	if unusable := errors.Join(r.profileErr, r.configFileErr); unusable != nil {
+		r.logger.Printf("Not reporting this command, its configuration cannot be used: %v", unusable)
 	} else {
 		populateRedactionTerms(r.config, r.engine)
 	}
@@ -595,7 +604,7 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 	allErrors := errorList
 
 	if cli_errors.IsFailure(err) {
-		allErrors, outputError = processError(err, errorList)
+		allErrors, outputError = r.processError(err, errorList)
 	}
 
 	for _, tempError := range allErrors {
@@ -609,7 +618,7 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 
 	r.displayError(ctx, outputError, r.engine.GetUserInterface(), cliAnalytics.IsCiEnvironment())
 
-	if r.profileErr == nil {
+	if r.profileErr == nil && r.configFileErr == nil {
 		r.updateInstrumentationDataBeforeSending(cliAnalytics, startTime, ua, exitCode)
 
 		if !r.config.GetBool(configuration.ANALYTICS_DISABLED) {
@@ -629,7 +638,7 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 		r.logger.Printf("Failed to cleanup %v", cleanupErr)
 	}
 
-	if r.config.GetBool(configuration.DEBUG) && r.profileErr == nil {
+	if r.config.GetBool(configuration.DEBUG) && r.profileErr == nil && r.configFileErr == nil {
 		r.writeLogFooter(exitCode, allErrors)
 	}
 
@@ -678,12 +687,15 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	_ = rootCommand.ParseFlags(os.Args[1:])
 
 	// create engine
+	// read before the configuration exists, because it selects the file the configuration reads
+	configFile := os.Getenv(constants.SNYK_CONFIG_FILE_ENV)
 	r.config = configuration.NewWithOpts(
-		configuration.WithFiles("snyk"),
+		configFileOption(configFile),
 		configuration.WithSupportedEnvVars("NODE_EXTRA_CA_CERTS"),
 		configuration.WithSupportedEnvVarPrefixes("snyk_", "internal_", "test_"),
 		configuration.WithCachingEnabled(configuration.NoCacheExpiration),
 	)
+	r.configFileErr = checkConfigFile(ctx, r.config)
 	err = r.config.AddFlagSet(rootCommand.LocalFlags())
 	if err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, "Failed to add flags to root command", err)
@@ -747,8 +759,8 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	// register theirs in engine.Init, and the defaults above are added before it, so Init is the earliest point at which that
 	// configuration is complete. The engine's profile registry exists only once the engine does. Keep this before setTimeout,
 	// whose teardown reads the configuration. The startup values are applied again because a derived configuration has none.
-	// A failed Init selects nothing.
-	if err == nil {
+	// A failed Init selects nothing, nor does an unusable SNYK_CONFIG_FILE, whose error a profile error would hide.
+	if err == nil && r.configFileErr == nil {
 		r.selectProfile()
 		applyStartupValues(r.config)
 	}
@@ -765,7 +777,8 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	}
 
 	// We want to scrub the debug log of sensitive information. Since we have a list of commands we know can occur, we can intersect that with arguments we don't recognize, and automatically scrub all those from the logs.
-	if debugEnabled {
+	// The header looks up the organization, a request that must not follow an unusable SNYK_CONFIG_FILE.
+	if debugEnabled && r.configFileErr == nil {
 		termsToRedact := populateRedactionTerms(r.config, r.engine)
 		scrubbedLogger.AddTermsToReplace(termsToRedact)
 		r.writeLogHeader()
@@ -886,7 +899,7 @@ func populateRedactionTerms(config configuration.Configuration, engine workflow.
 	return termsToRedact
 }
 
-func processError(err error, errorList []error) ([]error, error) {
+func (r *cliRun) processError(err error, errorList []error) ([]error, error) {
 	// ensure to use generic fallback error catalog error if no other is available
 	resultError := decorateError(err)
 	resultErrorList := errorList
@@ -908,7 +921,7 @@ func processError(err error, errorList []error) ([]error, error) {
 	if exitCode := mapErrorToExitCode(resultError); exitCode != unsetExitCode {
 		resultError = createErrorWithExitCode(exitCode, resultError)
 	}
-	return resultErrorList, resultError
+	return resultErrorList, explainIgnoredConfigFile(r.engine, r.config, resultError)
 }
 
 func (r *cliRun) setTimeout(onTimeout func()) {
