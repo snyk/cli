@@ -680,6 +680,7 @@ var allowedWords = map[string]bool{
 	"started":              true, // manual
 	"starting":             true,
 	"starttestparams":      true,
+	"startup":              true,
 	"state":                true,
 	"staticnodejsbinary":   true,
 	"status":               true,

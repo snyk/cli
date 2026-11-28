@@ -620,7 +620,11 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 
 	// cleanup resources in use
 	// WARNING: deferred actions will execute AFTER cleanup; only defer if not impacted by this
-	cleanupOptions := []workflow.EngineInvokeOption{workflow.WithContext(teardownCtx)}
+	cleanupOptions := []workflow.EngineInvokeOption{
+		workflow.WithContext(teardownCtx),
+		workflow.WithoutPreInvokeHooks(),
+		workflow.WithoutPostInvokeHooks(),
+	}
 	if r.profileErr != nil {
 		// nothing ran on the profile, the cleanup only removes what the process created
 		cleanupOptions = append(cleanupOptions, workflow.WithConfig(r.config.Clone()))
@@ -674,8 +678,14 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 		HasUserDoc:   helpDocs.HasUserDoc,
 	}
 	rootCommand := r.prepareRootCommand(helpRouter)
+	startupFlags := pflag.NewFlagSet("startup", pflag.ContinueOnError)
+	startupFlags.ParseErrorsAllowlist.UnknownFlags = true
+	startupFlags.SetOutput(io.Discard)
+	startupFlags.AddFlagSet(rootCommand.PersistentFlags())
+	startupFlags.StringP("help", "h", "", "")
+	startupFlags.Lookup("help").NoOptDefVal = "true"
 	// omit the first arg which is always `snyk`
-	_ = rootCommand.ParseFlags(os.Args[1:])
+	_ = startupFlags.Parse(os.Args[1:])
 
 	// create engine
 	r.config = configuration.NewWithOpts(
@@ -684,7 +694,7 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 		configuration.WithSupportedEnvVarPrefixes("snyk_", "internal_", "test_"),
 		configuration.WithCachingEnabled(configuration.NoCacheExpiration),
 	)
-	err = r.config.AddFlagSet(rootCommand.LocalFlags())
+	err = r.config.AddFlagSet(rootCommand.PersistentFlags())
 	if err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, "Failed to add flags to root command", err)
 	}

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -458,9 +459,10 @@ func newProfileRun(t *testing.T, profileDir string) (*cliRun, configuration.Conf
 	return r, base
 }
 
-// recordedRequest is what requestLog keeps of a request: the method and the Authorization header.
+// recordedRequest is what requestLog keeps of a request: the method, path, and Authorization header.
 type recordedRequest struct {
 	method        string
+	path          string
 	authorization string
 }
 
@@ -475,12 +477,22 @@ func newRequestLog(t *testing.T) (*httptest.Server, *requestLog) {
 	log := &requestLog{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		log.mu.Lock()
-		log.requests = append(log.requests, recordedRequest{method: req.Method, authorization: req.Header.Get("Authorization")})
+		log.requests = append(log.requests, recordedRequest{
+			method:        req.Method,
+			path:          req.URL.Path,
+			authorization: req.Header.Get("Authorization"),
+		})
 		log.mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
 	t.Cleanup(server.Close)
 	return server, log
+}
+
+func (l *requestLog) recorded() []recordedRequest {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.requests)
 }
 
 // reset forgets the requests received so far.
@@ -610,6 +622,24 @@ func Test_tearDown_afterTheSelectionDoesNotReportWithTheDefaultCredentials(t *te
 	}
 }
 
+// Init runs before selectProfile, so only the default host can be reached from Init with a profile selected: the profile
+// endpoint is pinned unreachable for that reason. Init must not use the default token; the flag evaluation (CLI-2138)
+// is fixed by plan step 3.
+func Test_engineInit_withAProfile_doesNotCallTheApiWithTheDefaultToken(t *testing.T) {
+	defaultServer, defaultLog := newRequestLog(t)
+	profileDir := t.TempDir()
+	writeProfileWithEndpoint(t, profileDir, "work", "work-token", "http://127.0.0.1:9")
+	r, base := newProfileRun(t, profileDir)
+	base.Set(configuration.API_URL, defaultServer.URL)
+	base.Set(configuration.ORGANIZATION, testOrgID)
+	base.Set(profile.ConfigKey, "work")
+	r.profileName = "work"
+
+	initRun(t, r)
+
+	assert.Empty(t, defaultLog.all(), "Init must not call the API with the default profile's token (CLI-2138)")
+}
+
 // testOrgID is an organization id, which GAF accepts as it is. A slug would be looked up through the API.
 const testOrgID = "11111111-2222-3333-4444-555555555555"
 
@@ -715,22 +745,41 @@ func Test_applyStartupValues_setsThePreviewFlagsOfTheSelectedProfile(t *testing.
 // initialized, because the registry of the profiles belongs to the engine. The profile is read from its own directory,
 // and the developer's configuration is not used.
 func Test_execute_theProfileOfTheRunIsSelected(t *testing.T) {
-	profileDir := t.TempDir()
-	writeProfile(t, profileDir, "work", "work-token")
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("SNYK_CONFIG_PROFILE_DIR", profileDir)
-	// Ambient SNYK_TOKEN is ignored under a named profile: selectProfile sets the identity names on the registry.
-	t.Setenv("SNYK_TOKEN", "ambient-env-token")
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{name: "profile before --help", args: []string{"snyk", "--" + profileFlag + "=work", "--help"}},
+		{name: "--help before profile", args: []string{"snyk", "--help", "--" + profileFlag + "=work"}},
+		{name: "-h before profile", args: []string{"snyk", "-h", "--" + profileFlag + "=work"}},
+		{name: "--help=iac before profile", args: []string{"snyk", "--help=iac", "--" + profileFlag + "=work"}},
+		{name: "-h=iac before profile", args: []string{"snyk", "-h=iac", "--" + profileFlag + "=work"}},
+	}
 
-	oldArgs := append([]string{}, os.Args...)
-	os.Args = []string{"snyk", "--" + profileFlag + "=work", "--help"}
-	defer func() { os.Args = oldArgs }()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			profileDir := t.TempDir()
+			writeProfileWithEndpoint(t, profileDir, "work", "work-token", "http://127.0.0.1:9")
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("SNYK_API", "http://127.0.0.1:9")
+			t.Setenv("SNYK_DISABLE_ANALYTICS", "1")
+			t.Setenv("SNYK_CONFIG_PROFILE", "")
+			t.Setenv("SNYK_CONFIG_PROFILE_DIR", profileDir)
+			// Ambient SNYK_TOKEN is ignored under a named profile: selectProfile sets the identity names on the registry.
+			t.Setenv("SNYK_TOKEN", "ambient-env-token")
 
-	r, _ := execute(nil)
+			oldArgs := append([]string{}, os.Args...)
+			os.Args = tc.args
+			defer func() { os.Args = oldArgs }()
 
-	require.NoError(t, r.profileErr, "the profile is selected, the engine supports profiles at that point")
-	assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
-	assert.NotEqual(t, "ambient-env-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
+			r, _ := execute(nil)
+
+			require.NoError(t, r.profileErr, "the profile is selected, the engine supports profiles at that point")
+			assert.True(t, r.helpProvided)
+			assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
+			assert.NotEqual(t, "ambient-env-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
+		})
+	}
 }
 
 // Test_execute_aFailedEngineInitDoesNotSelectTheProfile: when the engine fails to initialize, the run is an error about
@@ -768,14 +817,21 @@ func Test_execute_aBrokenProfileFailsBeforeAnyCommand(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
 			t.Setenv("SNYK_CONFIG_PROFILE_DIR", profileDir)
 			t.Setenv("SNYK_API", server.URL)
+			t.Setenv("SNYK_TOKEN", "default-token")
+			t.Setenv("SNYK_CFG_ORG", testOrgID)
 
 			oldArgs := append([]string{}, os.Args...)
 			os.Args = append([]string{"snyk", "--" + profileFlag + "=broken"}, args...)
 			defer func() { os.Args = oldArgs }()
 
-			var commandRuns, legacyRuns int
+			var commandRuns, legacyRuns, postHookRuns int
 			extension := func(engine workflow.Engine) error {
 				if err := registerCountingWorkflow(engine, workflow.NewWorkflowIdentifier("test-cmd"), &commandRuns); err != nil {
+					return err
+				}
+				if err := workflow.AddPostInvokeHook(engine, func(context.Context, workflow.Engine, workflow.InvokeOutput) {
+					postHookRuns++
+				}); err != nil {
 					return err
 				}
 				return registerCountingWorkflow(engine, basic_workflows.WORKFLOWID_LEGACY_CLI, &legacyRuns)
@@ -788,11 +844,13 @@ func Test_execute_aBrokenProfileFailsBeforeAnyCommand(t *testing.T) {
 			})
 
 			assert.Equal(t, constants.SNYK_EXIT_CODE_ERROR, exitCode)
-			_ = requireCatalogError(t, r.profileErr, cli.NewConfigProfileUnreadableError("").ErrorCode)
+			catalogErr := requireCatalogError(t, r.profileErr, cli.NewConfigProfileUnreadableError("").ErrorCode)
 			assert.Contains(t, stdout, "Configuration profile unreadable", "the error is displayed")
+			assert.Contains(t, stdout, catalogErr.ErrorCode)
 			assert.Equal(t, 0, commandRuns, "the command does not run")
 			assert.Equal(t, 0, legacyRuns, "the legacy CLI does not run")
-			assert.Empty(t, log.posts(), "nothing is reported")
+			assert.Equal(t, 0, postHookRuns, "post-invoke hooks do not run")
+			assert.Empty(t, log.recorded(), "no request is sent to the default host")
 			content, err := os.ReadFile(filepath.Join(profileDir, "broken.json"))
 			require.NoError(t, err)
 			assert.Equal(t, corruptProfileContent, string(content), "the corrupt file is not overwritten")
