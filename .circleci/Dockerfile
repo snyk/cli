@@ -98,6 +98,7 @@ ENV PATH=/usr/local/swift/usr/bin:$PATH
 
 # install openssl3
 RUN scripts/install_openssl3_fips.sh
+RUN rmdir /usr/local/ssl/certs && ln -s /etc/ssl/certs /usr/local/ssl/certs
 ENV PATH=/usr/local/bin/:$PATH
 ENV LD_LIBRARY_PATH=/usr/local/lib/
 
