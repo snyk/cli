@@ -3,7 +3,7 @@ module github.com/snyk/cli/cliv2
 go 1.27.4
 
 require (
-	github.com/elazarl/goproxy v1.7.2
+	github.com/elazarl/goproxy v1.9.4
 	github.com/elazarl/goproxy/ext v0.0.0-20230808193330-2592e75ae04a
 	github.com/gofrs/flock v0.13.0
 	github.com/golang/mock v1.6.0
@@ -22,7 +22,7 @@ require (
 	github.com/snyk/code-client-go v1.31.9
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea
 	github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f
-	github.com/snyk/go-application-framework v0.55.1
+	github.com/snyk/go-application-framework v0.60.1
 	github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f
 	github.com/snyk/snyk-iac-capture v0.6.5
 	github.com/snyk/snyk-ls v0.0.0-20261111124117-59ad931080c0
