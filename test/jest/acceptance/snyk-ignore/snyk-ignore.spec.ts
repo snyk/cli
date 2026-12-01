@@ -1,3 +1,4 @@
+import { existsSync } from 'fs';
 import { load as loadPolicy } from 'snyk-policy';
 import { fakeServer } from '../../../acceptance/fake-server';
 import { createProjectFromWorkspace } from '../../util/createProject';
@@ -407,7 +408,30 @@ describe('snyk ignore', () => {
       env,
     });
 
-    expect(code).toEqual(0);
+    expect(code).toEqual(2);
     expect(stdout).toMatch('not allowed');
+  });
+
+  it('exits non-zero and writes no policy file when the org disables ignoring via the CLI (OSM-3896)', async () => {
+    const project = await createProjectFromWorkspace('empty');
+    server.unauthorizeAction(
+      'cliIgnore',
+      'Ignoring via the CLI is not enabled for this organization. Please ignore issues via our website',
+    );
+
+    const { code, stdout } = await runSnykCLIWithArray(
+      [
+        'ignore',
+        '--id=snyk:lic:nuget:communicator:GPL-3.0',
+        '--path=repro@1.0.0 > Communicator@1.0.0',
+        '--reason=accepted',
+        `--policy-path=${project.path()}`,
+      ],
+      { cwd: project.path(), env },
+    );
+
+    expect(stdout).toMatch('Ignoring via the CLI is not enabled');
+    expect(code).not.toEqual(0);
+    expect(existsSync(project.path('.snyk'))).toBe(false);
   });
 });
