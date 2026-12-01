@@ -211,25 +211,31 @@ async function pruneContainerResultGraph(
     return depGraph;
   }
 
-  // A pruned graph drops repeated paths, so a path-scoped ignore could hide
-  // paths that aren't ignored. Keep every path when one applies.
+  // Ignores are applied per path after pruning. A path-scoped ignore could
+  // hide paths that aren't ignored, and a `disregardIfFixable` ignore could
+  // apply where the dropped path was the fixable one. Keep every path when
+  // either applies.
   if (!options['ignore-policy']) {
     const policyText = res?.meta?.policy || payloadPolicy;
     const issueIds = new Set(
       affectedPkgs.flatMap((pkgInfo) => Object.keys(pkgInfo.issues || {})),
     );
-    if (policyText && (await hasPathScopedIgnore(policyText, issueIds))) {
-      debug('Path-scoped ignore found, not pruning container result graph');
+    if (policyText && (await hasPathDependentIgnore(policyText, issueIds))) {
+      debug('Path-dependent ignore found, not pruning container result graph');
       return depGraph;
     }
   }
 
   const prunedGraph = await pruneVulnerablePathsGraph(depGraph, pkgManager);
-  analytics.add('containerResultGraphPruned', prunedGraph !== depGraph);
+  const pruned = prunedGraph !== depGraph;
+  if (pruned) {
+    debug('Pruned repeated paths from the container result graph');
+  }
+  analytics.add('containerResultGraphPruned', pruned);
   return prunedGraph;
 }
 
-async function hasPathScopedIgnore(
+async function hasPathDependentIgnore(
   policyText: string,
   issueIds: Set<string>,
 ): Promise<boolean> {
@@ -237,7 +243,11 @@ async function hasPathScopedIgnore(
   return Object.entries(policy.ignore || {}).some(
     ([issueId, rules]) =>
       issueIds.has(issueId) &&
-      rules.some((rule) => Object.keys(rule).some((path) => path !== '*')),
+      rules.some((rule) =>
+        Object.entries(rule).some(
+          ([path, meta]) => path !== '*' || !!meta?.disregardIfFixable,
+        ),
+      ),
   );
 }
 
