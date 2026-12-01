@@ -77,6 +77,14 @@ const (
 	ConfigKeyRequestConcurrency = "internal_request_concurrency"
 )
 
+// profileEnvVars name the profile of the legacy CLI. Only fillEnvironmentFromConfig sets them; inherited values are
+// removed, so a parent process cannot point the legacy CLI at another file.
+var profileEnvVars = []string{
+	constants.SNYK_INTERNAL_CONFIG_FILE_ENV,
+	constants.SNYK_CONFIG_PROFILE_ENV,
+	constants.SNYK_CONFIG_PROFILE_DIR_ENV,
+}
+
 var (
 	ErrIPCNotNeeded           = errors.New("no IPC communication was needed")
 	ErrIPCNoDataSent          = errors.New("no data was sent through the IPC")
@@ -333,8 +341,12 @@ func PrepareV1EnvironmentVariables(
 	config configuration.Configuration,
 	args []string,
 ) (result []string, err error) {
+	if profile.IsProfile(config) && configuration.PinnedFile(config) == "" {
+		// Without the file of the profile the legacy CLI would read and write the default file.
+		return nil, fmt.Errorf("profile %q has no configuration file for the legacy CLI", profile.Name(config))
+	}
+
 	inputAsMap := utils.ToKeyValueMap(input, "=")
-	result = input
 
 	_, integrationNameExists := inputAsMap[constants.SNYK_INTEGRATION_NAME_ENV]
 	_, integrationVersionExists := inputAsMap[constants.SNYK_INTEGRATION_VERSION_ENV]
@@ -371,6 +383,7 @@ func PrepareV1EnvironmentVariables(
 			constants.SNYK_INTERNAL_REQUEST_CONCURRENCY_ENV,
 			constants.DEBUG_CONST,
 		}
+		blackList = append(blackList, profileEnvVars...)
 
 		if profile.IsProfile(config) {
 			// Under a named profile the ambient identity env must not reach the legacy CLI. The profile token and org
@@ -405,6 +418,12 @@ func PrepareV1EnvironmentVariables(
 	} else if profile.IsProfile(config) {
 		// Fail closed: the environment is not filled, so the ambient identity env would reach the legacy CLI unchanged.
 		result = nil
+	} else {
+		inherited := utils.ToKeyValueMap(input, "=")
+		for _, key := range profileEnvVars {
+			inherited = utils.Remove(inherited, key)
+		}
+		result = utils.ToSlice(inherited, "=")
 	}
 
 	return result, err
@@ -415,6 +434,14 @@ func fillEnvironmentFromConfig(inputAsMap map[string]string, config configuratio
 	inputAsMap[constants.SNYK_INTERNAL_ORGID_ENV] = config.GetString(configuration.ORGANIZATION)
 	inputAsMap[constants.SNYK_INTERNAL_ERR_FILE] = config.GetString(configKeyErrFile)
 	inputAsMap[constants.SNYK_TEMP_PATH] = config.GetString(configuration.TEMP_DIR_PATH)
+
+	// The legacy CLI gets no configuration, so it is told the file of the profile. The Go CLI that it starts for some
+	// commands selects the same profile from the name and the directory.
+	if name, file := profile.Name(config), configuration.PinnedFile(config); name != "" && file != "" {
+		inputAsMap[constants.SNYK_CONFIG_PROFILE_ENV] = name
+		inputAsMap[constants.SNYK_CONFIG_PROFILE_DIR_ENV] = filepath.Dir(file)
+		inputAsMap[constants.SNYK_INTERNAL_CONFIG_FILE_ENV] = file
+	}
 
 	// Forward the resolved request concurrency to the legacy CLI when the user
 	// set the value. We can't use config.IsSet here: in GAF, IsSet does not
