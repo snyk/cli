@@ -5,11 +5,12 @@ import (
 	"github.com/snyk/go-application-framework/pkg/workflow"
 
 	"github.com/snyk/cli/cliv2/internal/identityenv"
+	"github.com/snyk/cli/cliv2/pkg/basic_workflows"
 )
 
 // profileFlag selects the configuration profile of a command. It is not called "profile": commands such as `snyk mcp`
 // have a flag of that name with another meaning.
-const profileFlag = "config-profile"
+const profileFlag = basic_workflows.CONFIG_PROFILE
 
 // profileEnvAlias is the environment variable that selects the profile when the flag is not given.
 const profileEnvAlias = "snyk_config_profile"

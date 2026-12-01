@@ -179,6 +179,23 @@ func Test_selectProfile_theConfigurationOfTheRunIsTheProfile(t *testing.T) {
 	})
 }
 
+// The legacy CLI reads and writes the file the registry reads the profile from, so the name and the file it gets come
+// from the configuration of the selected profile.
+func Test_selectProfile_theConfigurationNamesTheProfileAndItsFile(t *testing.T) {
+	profileDir := t.TempDir()
+	writeProfile(t, profileDir, "work", "work-token")
+	r, _ := newProfileRun(t, profileDir)
+	initRun(t, r)
+	r.profileName = "work"
+
+	r.selectProfile()
+
+	require.NoError(t, r.profileErr)
+	assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN), "the registry read the profile from the file")
+	assert.Equal(t, "work", profile.Name(r.config))
+	assert.Equal(t, filepath.Join(profileDir, "work.json"), configuration.PinnedFile(r.config))
+}
+
 // A profile without a file is an empty profile. Selecting it creates nothing, and the first persisted write through its
 // configuration creates the file, as the auth workflow does for its token.
 func Test_selectProfile_aProfileWithoutAFileIsEmpty(t *testing.T) {
@@ -298,6 +315,37 @@ func Test_legacyCommand_runsUnderANamedProfile(t *testing.T) {
 
 		require.NoError(t, r.runLegacyHelp())
 		assert.Equal(t, 1, *invocations)
+	})
+}
+
+// The value of the profile flag reaches the legacy CLI neither as an argument of the help nor as the input directory.
+func Test_legacyCLI_dropsTheValueOfTheProfileFlag(t *testing.T) {
+	newRun := func(t *testing.T) *cliRun {
+		t.Helper()
+		r := &cliRun{config: configuration.NewWithOpts()}
+		r.engine = app.CreateAppEngineWithOptions(app.WithConfiguration(r.config))
+		require.NoError(t, registerCountingWorkflow(r.engine, basic_workflows.WORKFLOWID_LEGACY_CLI, new(int)))
+		initRun(t, r)
+		return r
+	}
+
+	t.Run("help", func(t *testing.T) {
+		oldArgs := append([]string{}, os.Args...)
+		defer func() { os.Args = oldArgs }()
+		os.Args = []string{"snyk", "test", "--config-profile", "work", "--help"}
+		r := newRun(t)
+
+		require.NoError(t, r.runLegacyHelp())
+
+		assert.Equal(t, []string{"test", "--help"}, r.config.GetStringSlice(configuration.RAW_CMD_ARGS))
+	})
+
+	t.Run("input directory", func(t *testing.T) {
+		r := newRun(t)
+
+		require.NoError(t, r.invokeLegacyCLI([]string{"test", "--config-profile", "work", "project"}))
+
+		assert.Equal(t, "project", r.config.GetString(configuration.INPUT_DIRECTORY))
 	})
 }
 
