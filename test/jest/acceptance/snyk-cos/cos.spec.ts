@@ -12,7 +12,8 @@ jest.setTimeout(1000 * 60);
 
 // The cos (Continuous Offensive Security / AI pen test) extension is a client
 // of the hidden API under /hidden/tenants/:tenantId/cos, plus the tenant
-// discovery call to /rest/tenants when --tenant-id is omitted. Requests are
+// discovery call to /rest/tenants when --tenant-id is omitted, or the org
+// lookup on /rest/orgs/:orgId when an organization is named. Requests are
 // JSON:API (application/vnd.api+json); the PDF report is a binary download.
 //
 // The endpoint contract is owned by github.com/snyk/cli-extension-cos, so it is
@@ -24,6 +25,7 @@ const tenantId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const scanId = '11111111-2222-3333-4444-555555555555';
 const targetId = '66666666-7777-8888-9999-aaaaaaaaaaaa';
 const findingId = 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff';
+const orgId = 'cccccccc-dddd-eeee-ffff-000000000000';
 
 const scansPath = `/api/hidden/tenants/${tenantId}/cos/scans`;
 const scanPath = `${scansPath}/${scanId}`;
@@ -32,6 +34,7 @@ const targetPath = `${targetsPath}/${targetId}`;
 const findingsPath = `/api/hidden/tenants/${tenantId}/cos/findings`;
 const findingPath = `${findingsPath}/${findingId}`;
 const tenantsPath = '/api/rest/tenants';
+const orgPath = `/api/rest/orgs/${orgId}`;
 
 function scanResource(overrides: Record<string, unknown> = {}) {
   return {
@@ -174,8 +177,8 @@ describe('snyk cos (mocked servers only)', () => {
   const cosRequests = () => requestsMatching('/hidden/tenants/');
   const tenantRequests = () => requestsMatching('/rest/tenants');
 
-  // Every test that omits --tenant-id relies on discovery; the rest pass it,
-  // which skips discovery.
+  // Every test that omits --tenant-id and --org relies on discovery; the rest
+  // pass one of them, which skips discovery.
   describe('tenant discovery', () => {
     test('resolves the tenant when --tenant-id is omitted', async () => {
       server.setEndpointResponse(tenantsPath, {
@@ -193,6 +196,42 @@ describe('snyk cos (mocked servers only)', () => {
       expect(tenantRequests()).toEqual([{ method: 'GET', path: tenantsPath }]);
       // The discovered tenant scopes the request: its id is part of the path.
       expect(cosRequests()).toEqual([{ method: 'GET', path: scansPath }]);
+    });
+
+    test('runs in the tenant of the organization named with --org', async () => {
+      server.setEndpointResponse(orgPath, {
+        data: {
+          type: 'org',
+          id: orgId,
+          attributes: { name: 'Acme', slug: 'acme' },
+          relationships: {
+            tenant: { data: { type: 'tenant', id: tenantId } },
+          },
+        },
+      });
+      server.setEndpointResponse(scansPath, {
+        data: [scanResource()],
+        links: { self: scansPath },
+      });
+
+      const { code, stdout } = await runSnykCLI(
+        `cos scan list --org=${orgId}`,
+        { env },
+      );
+      expect(code).toEqual(0);
+      expect(stdout).toContain(scanId);
+
+      // The organization's tenant scopes the request, so there is no discovery.
+      expect(tenantRequests()).toEqual([]);
+      expect(cosRequests()).toEqual([{ method: 'GET', path: scansPath }]);
+      // The list is narrowed to the organization.
+      const scanListUrls = server
+        .getRequests()
+        .filter((req) => req.url?.startsWith(scansPath))
+        .map((req) => req.url as string);
+      expect(scanListUrls).toEqual([
+        expect.stringContaining(`org_id=${orgId}`),
+      ]);
     });
   });
 
@@ -796,14 +835,6 @@ describe('snyk cos (mocked servers only)', () => {
       );
       expect(code).toEqual(2);
       expect(stdout).toContain('Authentication error (SNYK-0005)');
-    });
-
-    test('rejects the --org flag', async () => {
-      const { code, stdout } = await runSnykCLI(`cos scan list --org=my-org`, {
-        env,
-      });
-      expect(code).toEqual(2);
-      expect(stdout).toContain('--org');
     });
   });
 });
