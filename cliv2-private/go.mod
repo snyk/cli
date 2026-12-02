@@ -8,7 +8,7 @@ require (
 	github.com/snyk/cli-extension-studio v1.0.9
 	github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f
 	github.com/snyk/cli/cliv2 v0.0.0
-	github.com/snyk/remy-cli-extension v1.51.1-0.20261202191915-a1c376a46754
+	github.com/snyk/remy-cli-extension v1.51.1-0.20261202193729-e7fbe3bb3218
 	github.com/snyk/rift-cli-extension v1.4.8
 )
 
@@ -231,7 +231,7 @@ require (
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea // indirect
 	github.com/snyk/dep-graph/go v0.0.0-20260127160647-c836da762c62 // indirect
 	github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f // indirect
-	github.com/snyk/evidencing-agent v0.0.0-20261202184821-8f2577e1b373 // indirect
+	github.com/snyk/evidencing-agent v0.0.0-20261202192813-4b4a973294c9 // indirect
 	github.com/snyk/farcaster v0.1.1-0.20261105195107-095e254b5ed9 // indirect
 	github.com/snyk/go-application-framework v0.60.1 //indirect
 	github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f // indirect

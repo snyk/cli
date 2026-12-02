@@ -630,8 +630,8 @@ github.com/snyk/dep-graph/go v0.0.0-20260127160647-c836da762c62 h1:kgZNQ5ztI4+n3
 github.com/snyk/dep-graph/go v0.0.0-20260127160647-c836da762c62/go.mod h1:hTr91da/4ze2nk9q6ZW1BmfM2Z8rLUZSEZ3kK+6WGpc=
 github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f h1:nrxTStUU7mj7qmndYjTiggbD2I4fl9SYtQOx8l+0gYs=
 github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f/go.mod h1:0dz+HUR/r7VLlQpLfF0a/F1tdHH84NLTZzCxjZ+Q1nk=
-github.com/snyk/evidencing-agent v0.0.0-20261202184821-8f2577e1b373 h1:JNBCtpYSrgdzLZYs67rG0BCT7GpjjhAqfYa8FO/7Pzs=
-github.com/snyk/evidencing-agent v0.0.0-20261202184821-8f2577e1b373/go.mod h1:P0PWJ2NuuQcICjS7EJGEJeJBoE49643MzkqlvJ2j1xg=
+github.com/snyk/evidencing-agent v0.0.0-20261202192813-4b4a973294c9 h1:zDE0890ta4bo8FgFx4QvT6c+NO9zQg0xyIFiaKnJmr4=
+github.com/snyk/evidencing-agent v0.0.0-20261202192813-4b4a973294c9/go.mod h1:P0PWJ2NuuQcICjS7EJGEJeJBoE49643MzkqlvJ2j1xg=
 github.com/snyk/farcaster v0.1.1-0.20261105195107-095e254b5ed9 h1:DGKLSV0Y8PXvSJVC1uC5CuHdxZSxVgDoBVyBm34E1lI=
 github.com/snyk/farcaster v0.1.1-0.20261105195107-095e254b5ed9/go.mod h1:X8TNC5an4UqbnI+W4vd9BPcWGCdb2WKT8QnHxo5lgVc=
 github.com/snyk/go-application-framework v0.60.1 h1:CQ6MbWTRafjkVmAt9Oe9xrMP7doYHgKn7Al+30LY7Mc=
@@ -640,8 +640,8 @@ github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f h1:6JiyUAk09kEzUf
 github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f/go.mod h1:f42qLL7WXOS0od7dXJV/hK3myjms/r6HsXgLrg1HRRY=
 github.com/snyk/policy-engine v1.1.8 h1:3UByH4aMpk43/ji190Tj9nToUnep4g2WI0s+5tK4nnQ=
 github.com/snyk/policy-engine v1.1.8/go.mod h1:05zec9grBZpy0TuRYAfMSOlUOU4v00eWySGM/ccSGDw=
-github.com/snyk/remy-cli-extension v1.51.1-0.20261202191915-a1c376a46754 h1:mncUg7r5N7LcNUbmWLTIct0xK5tuoZaxfenX7dwFMPQ=
-github.com/snyk/remy-cli-extension v1.51.1-0.20261202191915-a1c376a46754/go.mod h1:tM0iaHFCdjZZpqdlXkoo87fYVbQcKpr5NPJUuvS+QA8=
+github.com/snyk/remy-cli-extension v1.51.1-0.20261202193729-e7fbe3bb3218 h1:9KA41tMqSJ7VUwE1gJbsQlt6eLdM0lvpVfFkfcFc/x0=
+github.com/snyk/remy-cli-extension v1.51.1-0.20261202193729-e7fbe3bb3218/go.mod h1:qkU4IqwBAwSX4CnvkFngoQbO+w7HKo80m30meyAZX6Q=
 github.com/snyk/rift-cli-extension v1.4.8 h1:6uciiZFAVG4fC7S4d8a2gnpHCh0EaSLhZlcRl7o2y1M=
 github.com/snyk/rift-cli-extension v1.4.8/go.mod h1:cwJPibmahlPS+twXJ/nKMZfVUOVnKw3wnZZnwh8ByZE=
 github.com/snyk/snyk-iac-capture v0.6.5 h1:992DXCAJSN97KtUh8T5ndaWwd/6ZCal2bDkRXqM1u/E=
