@@ -270,7 +270,7 @@ func (r *cliRun) defaultCmd(args []string) error {
 
 // invokeLegacyCLI runs the legacy CLI with the given args.
 func (r *cliRun) invokeLegacyCLI(args []string) error {
-	inputDirectory := cliv2.DetermineInputDirectory(args)
+	inputDirectory := cliv2.DetermineInputDirectory(basic_workflows.RemoveConfigProfile(args))
 	if len(inputDirectory) > 0 {
 		r.config.Set(configuration.INPUT_DIRECTORY, inputDirectory)
 	}
@@ -286,7 +286,7 @@ func (r *cliRun) invokeLegacyCLI(args []string) error {
 
 // runLegacyHelp shows the help of the legacy CLI. Help reads no credentials, so it runs under a profile too.
 func (r *cliRun) runLegacyHelp() error {
-	filteredArgs := utils.RemoveSimilar(os.Args[1:], "--")
+	filteredArgs := utils.RemoveSimilar(basic_workflows.RemoveConfigProfile(os.Args[1:]), "--")
 	return r.invokeLegacyCLI(append(filteredArgs, "--help"))
 }
 

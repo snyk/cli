@@ -322,9 +322,18 @@ func Test_PrepareV1EnvironmentVariables_RequestConcurrency(t *testing.T) {
 	})
 }
 
+// newNamedProfileConfig returns the configuration of a named profile as the registry derives it: pinned to the file of
+// the profile and marked with its name.
+func newNamedProfileConfig(t *testing.T, name string, opts ...configuration.Opts) configuration.Configuration {
+	t.Helper()
+	opts = append(opts, configuration.WithPinnedFile(filepath.Join(t.TempDir(), name+".json")))
+	config := configuration.NewWithOpts(opts...)
+	profile.SetMarker(config, name)
+	return config
+}
+
 func Test_PrepareV1EnvironmentVariables_removesIdentityEnvUnderNamedProfile(t *testing.T) {
-	config := configuration.NewWithOpts()
-	profile.SetMarker(config, "work")
+	config := newNamedProfileConfig(t, "work")
 	config.Set(configuration.API_URL, "https://api.example")
 	config.Set(configuration.AUTHENTICATION_TOKEN, "profile-token")
 	config.Set(configuration.ORGANIZATION, "profile-org")
@@ -372,8 +381,7 @@ func assertSingleEnvEntry(t *testing.T, env []string, name string) {
 }
 
 func Test_PrepareV1EnvironmentVariables_injectsPlaceholderTokenForNamedProfileWithoutToken(t *testing.T) {
-	config := configuration.NewWithOpts()
-	profile.SetMarker(config, "work")
+	config := newNamedProfileConfig(t, "work")
 
 	input := []string{
 		"SNYK_TOKEN=ambient-token",
@@ -394,8 +402,7 @@ func Test_PrepareV1EnvironmentVariables_injectsPlaceholderTokenForNamedProfileWi
 // A partially defined integration environment is only a warning for the default profile. Under a named profile the run
 // must not reach the legacy CLI with the ambient identity env, so no environment is returned.
 func Test_PrepareV1EnvironmentVariables_partialIntegrationEnvUnderNamedProfileReturnsNoEnvironment(t *testing.T) {
-	config := configuration.NewWithOpts()
-	profile.SetMarker(config, "work")
+	config := newNamedProfileConfig(t, "work")
 	config.Set(configuration.AUTHENTICATION_TOKEN, "profile-token")
 
 	input := []string{
@@ -415,9 +422,8 @@ func Test_PrepareV1EnvironmentVariables_partialIntegrationEnvUnderNamedProfileRe
 // Execute does not run the legacy CLI when the integration environment is partial under a named profile.
 func Test_Execute_partialIntegrationEnvUnderNamedProfileDoesNotRunTheLegacyCLI(t *testing.T) {
 	t.Run("named profile fails closed with the warning", func(t *testing.T) {
-		config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
+		config := newNamedProfileConfig(t, "work", configuration.WithAutomaticEnv())
 		config.Set(configuration.CACHE_PATH, getCacheDir(t))
-		profile.SetMarker(config, "work")
 		cli, err := cliv2.NewCLIv2(config, discardLogger, getRuntimeInfo(t))
 		require.NoError(t, err)
 		// a legacy CLI that cannot be started: if it were started, the error would not be the warning
@@ -468,6 +474,69 @@ func Test_PrepareV1EnvironmentVariables_keepsIdentityEnvOnDefaultProfile(t *test
 	assert.Contains(t, actual, "SNYK_DOCKER_TOKEN=docker-from-env")
 	assert.Contains(t, actual, "SNYK_TOKEN=ambient-token")
 	assert.Contains(t, actual, "SNYK_CFG_ORG=ambient-org")
+}
+
+func Test_PrepareV1EnvironmentVariables_theProfileFileComesFromTheProfile(t *testing.T) {
+	profileVars := []string{constants.SNYK_INTERNAL_CONFIG_FILE_ENV, constants.SNYK_CONFIG_PROFILE_ENV, constants.SNYK_CONFIG_PROFILE_DIR_ENV}
+	inherited := []string{
+		constants.SNYK_INTERNAL_CONFIG_FILE_ENV + "=/stale/snyk.json",
+		constants.SNYK_CONFIG_PROFILE_ENV + "=stale",
+		constants.SNYK_CONFIG_PROFILE_DIR_ENV + "=/stale",
+	}
+	assertNoProfileVars := func(t *testing.T, env []string) {
+		t.Helper()
+		for _, kv := range env {
+			for _, key := range profileVars {
+				assert.False(t, strings.HasPrefix(kv, key+"="), kv)
+			}
+		}
+	}
+
+	t.Run("a named profile", func(t *testing.T) {
+		profileDir := t.TempDir()
+		file := filepath.Join(profileDir, "work.json")
+		config := configuration.NewWithOpts(configuration.WithPinnedFile(file))
+		profile.SetMarker(config, "work")
+
+		actual, err := cliv2.PrepareV1EnvironmentVariables(inherited, "foo", "bar", "proxy", "cacertlocation", config, []string{})
+
+		require.NoError(t, err)
+		assert.Subset(t, actual, []string{
+			constants.SNYK_INTERNAL_CONFIG_FILE_ENV + "=" + file,
+			constants.SNYK_CONFIG_PROFILE_ENV + "=work",
+			constants.SNYK_CONFIG_PROFILE_DIR_ENV + "=" + profileDir,
+		})
+		for _, kv := range inherited {
+			assert.NotContains(t, actual, kv)
+		}
+	})
+
+	t.Run("a named profile without a file fails", func(t *testing.T) {
+		config := configuration.NewWithOpts()
+		profile.SetMarker(config, "work")
+
+		actual, err := cliv2.PrepareV1EnvironmentVariables(inherited, "foo", "bar", "proxy", "cacertlocation", config, []string{})
+
+		assert.Error(t, err)
+		assert.Empty(t, actual)
+	})
+
+	t.Run("the default profile drops inherited profile variables", func(t *testing.T) {
+		actual, err := cliv2.PrepareV1EnvironmentVariables(inherited, "foo", "bar", "proxy", "cacertlocation", configuration.NewWithOpts(), []string{})
+
+		require.NoError(t, err)
+		assertNoProfileVars(t, actual)
+	})
+
+	t.Run("the default profile with a partial integration environment", func(t *testing.T) {
+		kept := []string{constants.SNYK_INTEGRATION_NAME_ENV + "=partial", "KEEP_ME=1"}
+
+		actual, err := cliv2.PrepareV1EnvironmentVariables(append(kept, inherited...), "foo", "bar", "proxy", "cacertlocation", configuration.NewWithOpts(), []string{})
+
+		var warning cliv2.EnvironmentWarning
+		require.ErrorAs(t, err, &warning)
+		assert.ElementsMatch(t, kept, actual)
+	})
 }
 
 func Test_PrepareV1EnvironmentVariables_Fail_DontOverrideExisting(t *testing.T) {
