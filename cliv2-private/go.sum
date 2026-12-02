@@ -640,8 +640,8 @@ github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f h1:6JiyUAk09kEzUf
 github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f/go.mod h1:f42qLL7WXOS0od7dXJV/hK3myjms/r6HsXgLrg1HRRY=
 github.com/snyk/policy-engine v1.1.8 h1:3UByH4aMpk43/ji190Tj9nToUnep4g2WI0s+5tK4nnQ=
 github.com/snyk/policy-engine v1.1.8/go.mod h1:05zec9grBZpy0TuRYAfMSOlUOU4v00eWySGM/ccSGDw=
-github.com/snyk/remy-cli-extension v1.51.1-0.20261202194036-08a72519980c h1:e65o+lQcKA/ynqnAl4sRkmihjR0M2xqgEKHBzhwMdNM=
-github.com/snyk/remy-cli-extension v1.51.1-0.20261202194036-08a72519980c/go.mod h1:qkU4IqwBAwSX4CnvkFngoQbO+w7HKo80m30meyAZX6Q=
+github.com/snyk/remy-cli-extension v1.51.1-0.20261202194431-e8133f7cf368 h1:/wNvoLMDDxsBYVpsNl2C8xClJ8c92Ioy4kWlrOL9F1Y=
+github.com/snyk/remy-cli-extension v1.51.1-0.20261202194431-e8133f7cf368/go.mod h1:qkU4IqwBAwSX4CnvkFngoQbO+w7HKo80m30meyAZX6Q=
 github.com/snyk/rift-cli-extension v1.4.8 h1:6uciiZFAVG4fC7S4d8a2gnpHCh0EaSLhZlcRl7o2y1M=
 github.com/snyk/rift-cli-extension v1.4.8/go.mod h1:cwJPibmahlPS+twXJ/nKMZfVUOVnKw3wnZZnwh8ByZE=
 github.com/snyk/snyk-iac-capture v0.6.5 h1:992DXCAJSN97KtUh8T5ndaWwd/6ZCal2bDkRXqM1u/E=
