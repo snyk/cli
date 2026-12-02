@@ -1,5 +1,8 @@
 import { processJsonMonitorResponse } from '../../../../../../src/cli/commands/monitor/process-json-monitor';
-import { GoodResult, BadResult } from '../../../../../../src/cli/commands/monitor/types';
+import {
+  GoodResult,
+  BadResult,
+} from '../../../../../../src/cli/commands/monitor/types';
 import { MonitorError } from '../../../../../../src/lib/errors';
 
 describe('processJsonMonitorResponse', () => {

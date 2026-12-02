@@ -354,16 +354,6 @@ export default async function monitor(...args0: MethodArgs): Promise<any> {
               'Your monitor request could not be completed. Please email support@snyk.io',
             );
           }
-
-          const pluginWarningsFact = projectDeps.scanResult?.facts?.find(
-            (fact) => fact.type === 'pluginWarnings',
-          );
-          if (pluginWarningsFact?.data?.parameterChecks?.length) {
-            for (const warning of pluginWarningsFact.data.parameterChecks) {
-              console.warn(chalk.yellow(warning));
-            }
-          }
-
           const extractedPackageManager = extractPackageManager(
             projectDeps,
             perProjectResult,
@@ -415,19 +405,8 @@ export default async function monitor(...args0: MethodArgs): Promise<any> {
             projectName,
             await getExtraProjectCount(path, options, inspectResult),
           );
-
-          const pluginWarnings =
-            pluginWarningsFact?.data?.parameterChecks || [];
-
           // push a good result
-          results.push({
-            ok: true,
-            data: monOutput,
-            path,
-            projectName,
-            pluginWarnings:
-              pluginWarnings.length > 0 ? pluginWarnings : undefined,
-          });
+          results.push({ ok: true, data: monOutput, path, projectName });
         } catch (err) {
           // pushing this error allow this inner loop to keep scanning the projects
           // even if 1 in 100 fails
