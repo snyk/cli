@@ -64,6 +64,14 @@ Example of setting to the latest Git tag:
 
 `snyk secrets test --report --target-reference="$(git describe --tags --abbrev=0)"`
 
+### `--remote-repo-url=<URL>`
+
+Set or override the remote URL for the repository.
+
+Example: `--remote-repo-url=https://gitlab.com/example/project` will create a target for given URL and on the UI it would be visible as `/example/project/` .
+
+Snyk creates the target only when you also use `--report`.
+
 ### `--project-environment=<ENVIRONMENT>[,<ENVIRONMENT>]...`
 
 Set the project environment attribute to one or more comma-separated values. To clear the project environment, set `--project-environment=`. Allowed values: `frontend`, `backend`, `internal`, `external`, `mobile`, `saas`, `onprem`, `hosted`, `distributed`. For more information, visit [Project attributes](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-projects/project-attributes).
