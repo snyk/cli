@@ -8,7 +8,7 @@ require (
 	github.com/snyk/cli-extension-studio v1.0.9
 	github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f
 	github.com/snyk/cli/cliv2 v0.0.0
-	github.com/snyk/remy-cli-extension v1.53.7
+	github.com/snyk/remy-cli-extension v1.54.1
 	github.com/snyk/rift-cli-extension v1.4.8
 )
 
