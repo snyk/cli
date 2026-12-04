@@ -8,7 +8,7 @@ require (
 	github.com/snyk/cli-extension-studio v1.0.9
 	github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f
 	github.com/snyk/cli/cliv2 v0.0.0
-	github.com/snyk/remy-cli-extension v1.53.7
+	github.com/snyk/remy-cli-extension v1.54.1
 	github.com/snyk/rift-cli-extension v1.4.8
 )
 
@@ -220,13 +220,13 @@ require (
 	github.com/skeema/knownhosts v1.3.2 // indirect
 	github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8 // indirect
 	github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172 // indirect
-	github.com/snyk/cli-extension-dep-graph/v2 v2.20.7 // indirect
+	github.com/snyk/cli-extension-dep-graph/v2 v2.20.8 // indirect
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d // indirect
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801 // indirect
 	github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5 // indirect
 	github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 // indirect
-	github.com/snyk/cli-extension-secrets v0.0.0-20261125125809-58775b26a6a7 // indirect
-	github.com/snyk/code-client-go v1.31.9 // indirect
+	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 // indirect
+	github.com/snyk/code-client-go v1.32.0 // indirect
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea // indirect
 	github.com/snyk/dep-graph/go v0.0.0-20260127160647-c836da762c62 // indirect
 	github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f // indirect
