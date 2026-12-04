@@ -31,8 +31,21 @@ import {
 import { ScanResult } from '../../ecosystems/types';
 import { getOSFromTestResult } from '../format-test-meta';
 
+function extractPluginWarnings(scanResult: ScanResult | undefined): string[] {
+  if (!scanResult?.facts) {
+    return [];
+  }
+
+  const pluginWarningsFact = scanResult.facts.find(
+    (fact) => fact.type === 'pluginWarnings',
+  );
+
+  return pluginWarningsFact?.data?.parameterChecks || [];
+}
+
 function createJsonResultOutput(jsonResult, options: Options) {
   const jsonResultClone = cloneDeep(jsonResult);
+  const pluginWarnings = extractPluginWarnings(jsonResult.scanResult);
   delete jsonResultClone.scanResult;
 
   // Add OS field under docker element for container tests
@@ -45,6 +58,10 @@ function createJsonResultOutput(jsonResult, options: Options) {
       }
       jsonResultClone.docker.os = osInfo;
     }
+  }
+
+  if (pluginWarnings.length > 0) {
+    jsonResultClone.pluginWarnings = pluginWarnings;
   }
 
   formatJsonVulnerabilityStructure(jsonResultClone, options);
