@@ -30,17 +30,19 @@ export function createIacDir(): void {
   }
 }
 
-export function extractBundle(response: NodeJS.ReadableStream): Promise<void> {
-  return new Promise((resolve, reject) => {
-    response
-      .on('error', reject)
-      .pipe(
-        tar.x({
-          C: path.join(LOCAL_POLICY_ENGINE_DIR),
-        }),
-      )
-      .on('finish', resolve)
-      .on('error', reject);
+export async function extractBundle(
+  response: NodeJS.ReadableStream,
+): Promise<void> {
+  // tar 8 can throw an uncaught exception when its input stream errors
+  // midway, so the input is fully read before tar sees it.
+  const chunks: Buffer[] = [];
+  for await (const chunk of response) {
+    chunks.push(Buffer.from(chunk));
+  }
+
+  await tar.x({
+    input: Buffer.concat(chunks),
+    cwd: path.join(LOCAL_POLICY_ENGINE_DIR),
   });
 }
 
