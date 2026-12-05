@@ -524,6 +524,14 @@ The following options are not supported:
 
 `--fail-on=<all|upgradable|patchable>`
 
+## Options for Swift projects
+
+### `--swift-cleanup-build-dir=false`
+
+By default, Snyk resolves each Swift package into a temporary build folder and removes it after the scan, so the scan does not leave a `.build` folder in the package folder.
+
+To turn this off, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` folder in each package folder, and Snyk does not remove it.
+
 ## Options for scanning using `--unmanaged`
 
 The following standard `snyk test` options can be used with `--unmanaged` as documented in this help.
