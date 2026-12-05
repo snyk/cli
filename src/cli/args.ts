@@ -227,6 +227,7 @@ export function args(rawArgv: string[]): Args {
     'dry-run',
     'sequential',
     'gradle-normalize-deps',
+    'swift-cleanup-build-dir',
   ];
   for (const dashedArg of argumentsToTransform) {
     if (argv[dashedArg]) {
@@ -257,6 +258,11 @@ export function args(rawArgv: string[]): Args {
     } else {
       argv.strictOutOfSync = true;
     }
+  }
+
+  // On by default in snyk-swiftpm-plugin; --swift-cleanup-build-dir=false opts out.
+  if (argv.swiftCleanupBuildDir !== undefined) {
+    argv.swiftCleanupBuildDir = argv.swiftCleanupBuildDir !== 'false';
   }
 
   if (argv['dotnet-runtime-resolution'] !== undefined) {
