@@ -226,6 +226,29 @@ that option in config; behaviour follows Jest's documentation for ignore pattern
 `testPathIgnorePatterns` applies to entire files only; it cannot skip individual `it()` blocks within a spec
 file.
 
+#### Skipping the embedded runtime check via CircleCI context
+
+The `check embedded runtime (Node.js/OpenSSL)` job reads the Node.js and OpenSSL versions from the built binaries,
+fails if the Node.js version differs from `.nvmrc`, and runs `snyk sbom test` on them (high and critical findings
+fail). It runs on `main`, `release*` and `*e2e*` branches, and `create deployment artifacts` requires it. The
+environment variable **`SKIP_BINARY_COMPOSITION_CHECK`** skips the whole check, for example to release while a
+finding has no upstream fix yet.
+
+##### CircleCI Setup
+
+- **Context**: Add the variable to the **`team-cli-workflow-context`** context, the same one used for
+  `TEST_SNYK_IGNORE_LIST`. The job has this context in its `context:` list in `.circleci/config.yml`
+- **Variable Name**: `SKIP_BINARY_COMPOSITION_CHECK`
+- **Value**: exactly `true`. Any other value (`false`, empty, `1`, `yes`, `True`) runs the check as normal
+- **Apply**: use "Rerun workflow from failed". The job reads the variable when it starts, and logs a warning
+  when it skips
+- **Afterwards**: delete the variable. While it is set, the check is off for every release and the job still
+  shows green
+
+##### Limitations
+
+The skip covers the Node.js version check and the vulnerability test together. It cannot skip only one of them.
+
 ### Smoke Tests
 
 Smoke tests typically don't run on branches unless the branch is specifically prefixed with `smoke/`. They usually run
