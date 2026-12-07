@@ -598,8 +598,8 @@ github.com/skeema/knownhosts v1.3.2 h1:EDL9mgf4NzwMXCTfaxSD/o/a5fxDw/xL9nkU28Jjd
 github.com/skeema/knownhosts v1.3.2/go.mod h1:bEg3iQAuw+jyiw+484wwFJoKSLwcfd7fqRy+N0QTiow=
 github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8 h1:bevOrhphssXyDngp7FUu5X/f3TFpbUVmHfhMLUHwOoY=
 github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8/go.mod h1:4bJhgXbFa5sc43GNIsd+WpTs/XXdAIIgPjmYskD2lu4=
-github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172 h1:dZQ2DnEnxV+v2yFRyuqUioSAGfXkiMcRQXndAeVsqi0=
-github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172/go.mod h1:ieThzrb8z/Z88cDKdfqdfGh01xs6RkDKt5LbA+AE6U8=
+github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf h1:68y8ODVn0VQ3ePliQ8Neh807AJ+tStDHsK2oKPWQnjs=
+github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf/go.mod h1:3T3Y87iU7jERoidYTJIsrioIFlAAtZBNgpmkoJfXBTU=
 github.com/snyk/cli-extension-axi v0.0.0-20261102092111-6acf30273022 h1:qJXoHOOZKqsRjYWKDyrJNNpKggFrS3P3RFpyiWot8hw=
 github.com/snyk/cli-extension-axi v0.0.0-20261102092111-6acf30273022/go.mod h1:L3M0y5p8AUFXm4ekRNxndIOIQx5xZT76A5UsfNEpbQY=
 github.com/snyk/cli-extension-cos v0.0.0-20261105214232-7b105d991421 h1:emW7n4aYA0o/TeitAxjw5hOW3sBJwieEmyx4/eAwca8=

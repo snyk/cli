@@ -12,7 +12,7 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/rs/zerolog v1.35.1
 	github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8
-	github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172
+	github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf
 	github.com/snyk/cli-extension-dep-graph/v2 v2.20.8
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801
