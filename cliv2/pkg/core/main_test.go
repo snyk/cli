@@ -239,7 +239,7 @@ func Test_populateRedactionTerms(t *testing.T) {
 	mockEngine.EXPECT().GetWorkflows().Return(nil)
 
 	config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
-	t.Setenv("SNYK_TEST_REDACTION_MARKER", "unmistakably-secret-value")
+	t.Setenv("SNYK_TEST_REDACTION_TOKEN", "unmistakably-secret-value")
 
 	// No debugEnabled anywhere in this call: populateRedactionTerms runs
 	// unconditionally at its call site, so proving it sets config here proves
@@ -483,7 +483,7 @@ func Test_debugLog_envValueWithPunctuatedWords_keepsThoseWordsButRedactsTheSecre
 	oldArgs := os.Args
 	defer func() { os.Args = oldArgs }()
 	os.Args = []string{"snyk", "whoami", "-d"}
-	t.Setenv("SNYK_TEST_NOTE", `"ci": true, Version: "request" foo42bar,`)
+	t.Setenv("SNYK_TEST_SECRET_NOTE", `"ci": true, Version: "request" foo42bar,`)
 
 	var out bytes.Buffer
 	config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
@@ -503,7 +503,7 @@ func Test_debugLog_envValueOfShortWordInsidePunctuation_isRedacted(t *testing.T)
 	oldArgs := os.Args
 	defer func() { os.Args = oldArgs }()
 	os.Args = []string{"snyk", "whoami", "-d"}
-	t.Setenv("SNYK_TEST_VALUE", "ab1!@#$%")
+	t.Setenv("SNYK_TEST_TOKEN", "ab1!@#$%")
 
 	var out bytes.Buffer
 	config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
@@ -514,6 +514,34 @@ func Test_debugLog_envValueOfShortWordInsidePunctuation_isRedacted(t *testing.T)
 
 	assert.NotContains(t, out.String(), "ab1!@#$%")
 	assert.Contains(t, out.String(), "value: *** end")
+}
+
+func Test_debugLog_keepsOrdinaryEnvTextAndNonSecretFlagValuesButRedactsSecrets(t *testing.T) {
+	mockController := gomock.NewController(t)
+	mockEngine := mocks.NewMockEngine(mockController)
+	mockEngine.EXPECT().GetWorkflows().Return(nil)
+
+	oldArgs := os.Args
+	defer func() { os.Args = oldArgs }()
+	os.Args = []string{"snyk", "monitor", "-d", "--target-reference=my-feature-branch", "--command=python3", "--some-unknown-flag=hidden-value-123"}
+	t.Setenv("CI_BUILD_NOTE", "Content-Type: application/json; charset=utf-8")
+	t.Setenv("MY_API_TOKEN", "value-a1b2c3")
+	t.Setenv("CI_HEADERS", "Vary: Accept-Encoding Cache-Control: private, no-cache")
+
+	var out bytes.Buffer
+	config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
+	logger, scrubber := initTestDebugLogger(&out, config)
+	scrubber.AddTermsToReplace(populateRedactionTerms(config, mockEngine))
+
+	logger.Info().Msg("header: map[Content-Type:[application/json; charset=utf-8]]")
+	logger.Info().Msg("monitor -d --target-reference=my-feature-branch --command=python3 --some-unknown-flag=hidden-value-123")
+	logger.Info().Msg("header: map[Cache-Control:[private, no-cache] Vary:[Accept-Encoding]]")
+	logger.Info().Msg("echo value-a1b2c3")
+
+	assert.Contains(t, out.String(), "header: map[Content-Type:[application/json; charset=utf-8]]")
+	assert.Contains(t, out.String(), "monitor -d --target-reference=my-feature-branch --command=python3 --some-unknown-flag=***")
+	assert.Contains(t, out.String(), "header: map[Cache-Control:[private, no-cache] Vary:[Accept-Encoding]]")
+	assert.Contains(t, out.String(), "echo ***")
 }
 
 func Test_initApplicationConfiguration_DisablesAnalytics(t *testing.T) {

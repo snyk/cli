@@ -97,7 +97,6 @@ func Test_CaptureAllArgs(t *testing.T) {
 			},
 			expectedResult: []string{
 				"anotherFlagValue",
-				"api.helloworld.io",
 				"dasas",
 				"mySuperSecretToken",
 				"primary/path/to/file",
@@ -108,7 +107,7 @@ func Test_CaptureAllArgs(t *testing.T) {
 			name:    "env value with punctuation around words and secrets",
 			command: []string{"test"},
 			env: []string{
-				`NOTE="ci": true, Version: "request" (response) foo42bar, "dotted.value"`,
+				`NOTE_TOKEN="ci": true, Version: "request" (response) foo42bar, "dotted.value"`,
 			},
 			expectedResult: []string{
 				"\"dotted.value\"",
@@ -273,19 +272,19 @@ func Test_AllowedWords_SecretsStillRedacted(t *testing.T) {
 		{
 			name: "environment variable secrets",
 			env: []string{
-				"SNYK_TEST_VALUE=1234567890abcdefghijklmnopqrstuvwxyz",
-				"SNYK_TEST_OTHER=foo42bar",
+				"SNYK_TEST_TOKEN=fake-redaction-value",
+				"SNYK_TEST_SECRET=foo42bar",
 			},
 			command: []string{"test"},
 			shouldRedact: []string{
-				"1234567890abcdefghijklmnopqrstuvwxyz",
+				"fake-redaction-value",
 				"foo42bar",
 			},
 		},
 		{
 			name: "secrets with leading or trailing punctuation are also redacted without it",
 			env: []string{
-				"SNYK_TEST_VALUE=foo42bar,",
+				"SNYK_TEST_TOKEN=foo42bar,",
 			},
 			command: []string{
 				"test",
@@ -319,8 +318,8 @@ func Test_AllowedWords_SecretsStillRedacted(t *testing.T) {
 func Test_GetUnknownParameters_ShortWordInsidePunctuation(t *testing.T) {
 	knownCommands := []string{"test"}
 	env := []string{
-		"SNYK_TEST_VALUE=ab1!@#$%",
-		"SNYK_TEST_OTHER=#$%^&*()",
+		"SNYK_TEST_TOKEN=ab1!@#$%",
+		"SNYK_TEST_SECRET=#$%^&*()",
 	}
 
 	result := GetUnknownParameters([]string{"test"}, env, knownCommands)
@@ -332,7 +331,7 @@ func Test_GetUnknownParameters_ShortWordInsidePunctuation(t *testing.T) {
 }
 
 func Test_GetUnknownParameters_ShortWordInsideDelimitersIsNotRedacted(t *testing.T) {
-	result := GetUnknownParameters([]string{"test"}, []string{`SNYK_TEST_VALUE=ab1",`}, []string{"test"})
+	result := GetUnknownParameters([]string{"test"}, []string{`SNYK_TEST_TOKEN=ab1",`}, []string{"test"})
 
 	assert.Empty(t, result, "a value under the minimum length once its delimiters are trimmed is a known gap")
 }
@@ -394,4 +393,78 @@ func readFileContent(t *testing.T, path string) string {
 	content, err := os.ReadFile(path)
 	require.NoError(t, err, "failed to read file %s", path)
 	return string(content)
+}
+
+func Test_GetUnknownParameters_EnvValueIsRedactedOnlyWhenItsNameSuggestsACredential(t *testing.T) {
+	testCases := []struct {
+		env          string
+		shouldRedact bool
+	}{
+		{"MY_API_TOKEN=value-a1b2c3", true},
+		{"my_api_token=value-a1b2c3", true},
+		{"AWS_SECRET_ACCESS_KEY=value-a1b2c3", true},
+		{"DB_PASSWORD=value-a1b2c3", true},
+		{"SNYK_REGISTRY_USERNAME=value-a1b2c3", false},
+		{"CI_HEADERS=value-a1b2c3", false},
+		{"X_SCRATCH_HEADERS=value-a1b2c3", false},
+		{"USER=value-a1b2c3", false},
+		{"USERPROFILE=value-a1b2c3", false},
+		{"HTTP_AUTH_HEADERS=value-a1b2c3", true},
+		{"SNYK_USER_CREDENTIAL=value-a1b2c3", true},
+		{"GH_AUTH=value-a1b2c3", true},
+		{"GOOGLE_APPLICATION_CREDENTIALS=value-a1b2c3", true},
+		{"SNYK_CFG_API=value-a1b2c3", true},
+		{"snyk_cfg_api=value-a1b2c3", true},
+		{"INTERNAL_SNYK_MACHINE_ID=value-a1b2c3", true},
+		{"CI_BUILD_NOTE=value-a1b2c3", false},
+		{"SNYK_API=value-a1b2c3", false},
+		{"HOSTNAME=value-a1b2c3", false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.env, func(t *testing.T) {
+			result := GetUnknownParameters([]string{"test"}, []string{tc.env}, []string{"test"})
+
+			if tc.shouldRedact {
+				assert.Contains(t, result, "value-a1b2c3")
+			} else {
+				assert.NotContains(t, result, "value-a1b2c3")
+			}
+		})
+	}
+}
+
+func Test_GetUnknownParameters_EnvValueOfOrdinaryTextIsNotRedacted(t *testing.T) {
+	result := GetUnknownParameters([]string{"test"}, []string{"CI_BUILD_NOTE=Content-Type: application/json; charset=utf-8"}, []string{"test"})
+
+	assert.Empty(t, result)
+}
+
+func Test_GetUnknownParameters_NonSecretFlagValuesAreNotRedacted(t *testing.T) {
+	result := GetUnknownParameters([]string{
+		"monitor",
+		"--target-reference=my-feature-branch",
+		"--command=python3",
+		"--detection-depth", "12345",
+		"--project-lifecycle=sandbox-x",
+	}, []string{}, []string{"monitor"})
+
+	assert.Empty(t, result)
+}
+
+func Test_GetUnknownParameters_UnknownFlagValuesAreStillRedacted(t *testing.T) {
+	result := GetUnknownParameters([]string{
+		"monitor",
+		"--target-reference=my-feature-branch",
+		"--some-unknown-flag=hidden-value-123",
+		"--other-flag", "another-hidden-value",
+	}, []string{}, []string{"monitor"})
+
+	assert.Equal(t, []string{"another-hidden-value", "hidden-value-123"}, result)
+}
+
+func Test_GetUnknownParameters_NonSecretFlagNamesAfterEndOfOptionsAreNotTrusted(t *testing.T) {
+	result := GetUnknownParameters([]string{"test", "--", "--command=hidden-value-123"}, []string{}, []string{"test"})
+
+	assert.Equal(t, []string{"hidden-value-123"}, result)
 }
