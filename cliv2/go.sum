@@ -546,8 +546,8 @@ github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8 h1:b
 github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8/go.mod h1:4bJhgXbFa5sc43GNIsd+WpTs/XXdAIIgPjmYskD2lu4=
 github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172 h1:dZQ2DnEnxV+v2yFRyuqUioSAGfXkiMcRQXndAeVsqi0=
 github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172/go.mod h1:ieThzrb8z/Z88cDKdfqdfGh01xs6RkDKt5LbA+AE6U8=
-github.com/snyk/cli-extension-dep-graph/v2 v2.20.7 h1:92zpFNOEI/c3pnE3swdijundNiQocAr/ElRYDHxJ2BE=
-github.com/snyk/cli-extension-dep-graph/v2 v2.20.7/go.mod h1:I0GXbV6Rk8T0AEC9EugE4AgYE5SbDn0m0bGgAjZqy5U=
+github.com/snyk/cli-extension-dep-graph/v2 v2.20.8 h1:FY/63z1OtVAIaSmqc8Xn3hJRIzViPYt4UT7QOqwbpAk=
+github.com/snyk/cli-extension-dep-graph/v2 v2.20.8/go.mod h1:WGb0FPl7c9R1eoeKV6AP9IvlGjb/jWgFYLDbi9fvI84=
 github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d h1:O3xE1nUv7s0Epa5B+Gc+58GlwV6lxHnBBkDz8C/eWts=
 github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d/go.mod h1:foIhZKRzoy6rteXN/80JZW353EtZR2IfadEMIk9J/0w=
 github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801 h1:5HKPOVV11CdUu2XGduf2dI8i9MbtKqEcydQqnhf3yHY=
@@ -556,10 +556,10 @@ github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5 h1:HpM
 github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5/go.mod h1:HHO0WAkYUVa1ZGnyWWpqwtnbginSWxP/gbWZIJju5kg=
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 h1:Kz/UCPae7vRVeFlkkYHnyFRYue9gaO16enVnN7aclco=
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9/go.mod h1:YUDazoukFqA0OpYuACIoqVEsfPCAFXo9XotUk9RjmUY=
-github.com/snyk/cli-extension-secrets v0.0.0-20261125125809-58775b26a6a7 h1:e/0y9Xxb1NOUWzJZqE8PHOwaEkSC1DinKJO7fgrNjTQ=
-github.com/snyk/cli-extension-secrets v0.0.0-20261125125809-58775b26a6a7/go.mod h1:XBUa1ffkBCttBlTeJR40H+1hRFmybCOHiL0Hb4cfjbY=
-github.com/snyk/code-client-go v1.31.9 h1:nq6jDXNe61IKrzsGYGVRkGK4jyU03/AMOxgyqsFs8BM=
-github.com/snyk/code-client-go v1.31.9/go.mod h1:pbQB6jbO//hAmYIcOvnO++R6RSYnGTb3FQm8ZmGBCEo=
+github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 h1:2N+2o59egPUiH+k9rd79WwQMlgNJ2PMFeFIXtwWZDiM=
+github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3/go.mod h1:XBUa1ffkBCttBlTeJR40H+1hRFmybCOHiL0Hb4cfjbY=
+github.com/snyk/code-client-go v1.32.0 h1:f+E2u1HFgC4wBZIqsM+T4DiGjE63u0zUHG+B9AlsvNE=
+github.com/snyk/code-client-go v1.32.0/go.mod h1:w3/ZtOk+LGz0POrbsm+MsJGLFfF1+Zgb01yqPyOGpP4=
 github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea h1:/v48hCMPiZVjplylgE2FX1ib8Qd8LN/vf8ZIKfA+wkI=
 github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea/go.mod h1:P5yW8+jkwhYBsj5l2jtHeWujyX+SAtvkC8+LELKdlWI=
 github.com/snyk/dep-graph/go v0.0.0-20260127160647-c836da762c62 h1:kgZNQ5ztI4+n3YKLR5LJbqL8WJmUYgDSbFKREIY79g0=
