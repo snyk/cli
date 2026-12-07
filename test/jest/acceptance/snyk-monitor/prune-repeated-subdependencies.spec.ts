@@ -1,16 +1,16 @@
 import { runSnykCLI } from '../../util/runSnykCLI';
-import { fakeServer } from '../../../acceptance/fake-server';
-import { createProjectFromWorkspace } from '../../util/createProject';
-import { getServerPort } from '../../util/getServerPort';
+import { FakeServer, fakeServer } from '../../../acceptance/fake-server';
+import { createProject } from '../../util/createProject';
+import { getAvailableServerPort } from '../../util/getServerPort';
 
 jest.setTimeout(1000 * 60);
 
 describe('monitor with --prune-repeated-subdependencies', () => {
-  let server: ReturnType<typeof fakeServer>;
+  let server: FakeServer;
   let env: Record<string, string>;
 
-  beforeAll((done) => {
-    const port = getServerPort(process);
+  beforeAll(async () => {
+    const port = await getAvailableServerPort(process);
     const baseApi = '/api/v1';
     env = {
       ...process.env,
@@ -20,8 +20,8 @@ describe('monitor with --prune-repeated-subdependencies', () => {
       SNYK_DISABLE_ANALYTICS: '1',
     };
     server = fakeServer(baseApi, env.SNYK_TOKEN);
-    server.listen(port, () => {
-      done();
+    return new Promise<void>((res) => {
+      server.listen(port, res);
     });
   });
 
@@ -29,12 +29,12 @@ describe('monitor with --prune-repeated-subdependencies', () => {
     server.restore();
   });
 
-  afterAll((done) => {
-    server.close(() => done());
+  afterAll(() => {
+    return new Promise<void>((res) => server.close(res));
   });
 
   it('prunes graph and omits prePruneDepCount on the prune path', async () => {
-    const project = await createProjectFromWorkspace('npm-package');
+    const project = await createProject('basic-npm');
     const { code } = await runSnykCLI('monitor -p', {
       env,
       cwd: project.path(),
