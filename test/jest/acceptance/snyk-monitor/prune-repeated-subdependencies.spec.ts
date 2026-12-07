@@ -34,7 +34,7 @@ describe('monitor with --prune-repeated-subdependencies', () => {
   });
 
   it('prunes graph and omits prePruneDepCount on the prune path', async () => {
-    const project = await createProject('basic-npm');
+    const project = await createProject('dev-deps-demo');
     const { code } = await runSnykCLI('monitor -p', {
       env,
       cwd: project.path(),
