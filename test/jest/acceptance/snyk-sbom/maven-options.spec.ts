@@ -1,3 +1,4 @@
+import * as fse from 'fs-extra';
 import { fakeServer } from '../../../acceptance/fake-server';
 import { runSnykSbomCliCycloneDxJsonForFixture } from './common';
 import { createProjectFromFixture } from '../../util/createProject';
@@ -142,6 +143,35 @@ describe('snyk sbom: maven options (mocked server only)', () => {
 
     expect(sbom.metadata.component.name).toMatch(/^snyk-test-maven-jars-/);
     expect(sbom.components.length).toBeGreaterThanOrEqual(3);
+  });
+
+  test('`sbom --scan-all-unmanaged` includes JARs in nested subdirectories', async () => {
+    const project = await createProjectFromFixture('maven-jars');
+    await fse.move(
+      project.path('keycloak-core-5.0.0.jar'),
+      project.path('lib/nested/keycloak-core-5.0.0.jar'),
+    );
+
+    const { code, stdout, stderr } = await runSnykCLI(
+      `sbom --org=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee --format=cyclonedx1.4+json --scan-all-unmanaged`,
+      {
+        cwd: project.path(),
+        env,
+      },
+    );
+
+    if (code) {
+      console.log(stderr);
+    }
+    expect(code).toEqual(0);
+    const componentNames = JSON.parse(stdout).components.map((c) => c.name);
+    expect(componentNames).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/lib[\\/]nested[\\/]keycloak-core-5\.0\.0\.jar/),
+        expect.stringContaining('mvn-app-1.0-SNAPSHOT.jar'),
+        expect.stringContaining('tomcat-http11-4.1.34.jar'),
+      ]),
+    );
   });
 
   test('`sbom using double dash (--) to specify a settings.xml for the underlying maven command', async () => {
