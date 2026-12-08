@@ -20,7 +20,7 @@ const profileDirEnvAlias = "snyk_config_profile_dir"
 
 // selectProfile makes the configuration of the profile the configuration of the run. It runs once, in execute, after the
 // engine is initialized and before anything can time out or report. The engine selects the same profile for its
-// invocations, because it reads the name from its own configuration. When the profile cannot be used, profileErr holds
+// invocations, because it reads the name from its own configuration. When the profile cannot be used, configErr holds
 // the error-catalog error, and execute fails the run with it before any command runs.
 //
 // Under a named profile, ambient identity environment variables (SNYK_TOKEN, SNYK_CFG_API, OAuth storage, …) are
@@ -34,16 +34,16 @@ func (r *cliRun) selectProfile() {
 	// The engine owns the registry and may rebuild it, so it is asked for here and not kept.
 	registry, err := workflow.GetProfileRegistry(r.engine)
 	if err != nil {
-		r.profileErr = err
+		r.configErr = err
 		return
 	}
 	if err := registry.SetIgnoredEnvVars(identityenv.Vars()...); err != nil {
-		r.profileErr = err
+		r.configErr = err
 		return
 	}
 	p, err := registry.Profile(name)
 	if err != nil {
-		r.profileErr = err
+		r.configErr = err
 		return
 	}
 	r.config = p.Configuration()
