@@ -12,7 +12,7 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/rs/zerolog v1.35.1
 	github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8
-	github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172
+	github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf
 	github.com/snyk/cli-extension-dep-graph/v2 v2.20.8
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801
@@ -21,8 +21,8 @@ require (
 	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3
 	github.com/snyk/code-client-go v1.32.0
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea
-	github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f
-	github.com/snyk/go-application-framework v0.60.1
+	github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912
+	github.com/snyk/go-application-framework v0.64.0
 	github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f
 	github.com/snyk/snyk-iac-capture v0.6.5
 	github.com/snyk/snyk-ls v0.0.0-20261111124117-59ad931080c0
