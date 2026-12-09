@@ -7,7 +7,8 @@
 #   - One word per line
 #   - Lines starting with # are comments
 #   - Empty lines are ignored
-#   - Words must be lowercase, alphabetic, >= 5 characters
+#   - Words must be 1-40 characters of a-z, 0-9, '_', '-', '.', '/' or '+', starting and ending with a-z or 0-9
+#   - A word is matched as one space-separated token of a value, lowercased and stripped of surrounding punctuation
 #   - Keep this file sorted alphabetically for easy maintenance
 #
 # Guidelines for adding words:
@@ -136,3 +137,26 @@ depth
 metrics
 require
 script
+
+# HTTP vocabulary in the request and response header dumps of the debug log.
+# Header text in an environment variable must not mask these dumps.
+accept
+accept-encoding
+application/json
+application/vnd.api+json
+cache-control
+content-security-policy
+content-type
+default-src
+# Seen masked on its own in X-Permitted-Cross-Domain-Policies in a customer debug log
+domain
+form-action
+max-age
+no-cache
+no-store
+pragma
+text/html
+text/plain
+utf-8
+x-content-type-options
+x-permitted-cross-domain-policies

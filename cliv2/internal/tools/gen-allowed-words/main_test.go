@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -100,5 +101,21 @@ func Test_resolveGAFModule_findsGAFSourceInModuleCache(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "pkg", "logging")); err != nil {
 		t.Errorf("expected GAF source at %q: %v", dir, err)
+	}
+}
+
+func Test_isValidManualWord_acceptsLowercaseHTTPVocabulary(t *testing.T) {
+	for _, word := range []string{"x86_64", "content-type", "application/vnd.api+json", "utf-8", "x-permitted-cross-domain-policies"} {
+		if !isValidManualWord(word) {
+			t.Errorf("expected %q to be a valid manual word", word)
+		}
+	}
+}
+
+func Test_isValidManualWord_rejectsUppercaseWhitespaceAndOtherSymbols(t *testing.T) {
+	for _, word := range []string{"", "Content-Type", "no cache", "*/*", "max-age=0", "default-src;", "'none'", "-", "--x", "..", "x-", "/json", strings.Repeat("a", 41)} {
+		if isValidManualWord(word) {
+			t.Errorf("expected %q to be rejected as a manual word", word)
+		}
 	}
 }

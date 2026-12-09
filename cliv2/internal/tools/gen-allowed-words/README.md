@@ -60,7 +60,7 @@ The `manual-words.txt` file contains hand-curated words that should always be al
 - Uses a simple text format: one word per line
 - Supports comments (lines starting with `#`)
 - Allows empty lines for readability
-- Accepts lowercase alphanumeric words with underscores (e.g., `x86_64`)
+- Accepts 1-40 characters of lowercase letters, digits, `_`, `-`, `.`, `/` and `+`, starting and ending with a letter or digit (e.g., `x86_64`, `application/vnd.api+json`), so HTTP header names and values can be allowed
 - Should be kept sorted alphabetically for easy maintenance
 
 Manual words are marked with `// manual` comments in the generated output for transparency.
@@ -146,7 +146,7 @@ The allowed words list should be regenerated when:
 To add a new word to the manual list:
 
 1. Edit `cliv2/internal/tools/gen-allowed-words/manual-words.txt`
-2. Add the word in alphabetical order (lowercase, alphanumeric with underscores allowed)
+2. Add the word in alphabetical order (lowercase; digits, `_`, `-`, `.`, `/` and `+` allowed)
 3. Add a comment explaining why if it's not obvious
 4. Run `go generate` from `cliv2/internal/utils/`
 5. Verify tests pass: `go test ./...`

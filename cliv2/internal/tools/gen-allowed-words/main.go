@@ -38,6 +38,10 @@ var (
 		"NewError", "New",
 	}
 
+	// HTTP header names and values such as "application/vnd.api+json" need '-', '.', '/' and '+' inside a word.
+	// A word starting or ending with one could never match a token, which has its delimiters trimmed and must not look like a flag.
+	manualWordPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9_./+-]{0,38}[a-z0-9])?$`)
+
 	// Pattern to match plain alphabetic words (lowercase only, no numbers or special chars)
 	wordPattern = regexp.MustCompile(`\b([a-z]{5,})\b`)
 
@@ -207,9 +211,8 @@ func loadManualWords(filePath string) ([]string, error) {
 			continue
 		}
 
-		// Validate word format (manual words can be any length, but must be lowercase alphabetic)
 		if !isValidManualWord(line) {
-			return nil, fmt.Errorf("invalid word in manual list: %q (must be lowercase, alphabetic, 1-20 chars)", line)
+			return nil, fmt.Errorf("invalid word in manual list: %q (must be 1-40 chars of a-z, 0-9, '_', '-', '.', '/' or '+', starting and ending with a-z or 0-9)", line)
 		}
 
 		words = append(words, line)
@@ -219,20 +222,7 @@ func loadManualWords(filePath string) ([]string, error) {
 }
 
 func isValidManualWord(word string) bool {
-	// Manual words can be any length >= 1, but still have reasonable upper bound
-	if len(word) < 1 || len(word) > 20 {
-		return false
-	}
-
-	// Must be lowercase alphanumeric with underscore (for x86_64, etc.)
-	// Manual words are hand-curated so we allow more flexibility
-	for _, c := range word {
-		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '_' {
-			return false
-		}
-	}
-
-	return true
+	return manualWordPattern.MatchString(word)
 }
 
 func findCLIRepoPath() (string, error) {

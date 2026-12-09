@@ -495,6 +495,26 @@ func Test_debugLog_envValueWithPunctuatedWords_keepsThoseWordsButRedactsTheSecre
 	assert.Contains(t, out.String(), `X-Snyk-Cli-Version: 1.1300.0 {"ci": true, "request": 1} ***`)
 }
 
+func Test_debugLog_envValueWithHTTPHeaderText_keepsHeaderDumpsReadableButRedactsTheSecret(t *testing.T) {
+	mockController := gomock.NewController(t)
+	mockEngine := mocks.NewMockEngine(mockController)
+	mockEngine.EXPECT().GetWorkflows().Return(nil)
+
+	oldArgs := os.Args
+	defer func() { os.Args = oldArgs }()
+	os.Args = []string{"snyk", "monitor", "-d"}
+	t.Setenv("CI_HEADERS", "Content-Type: application/json; charset=utf-8 Cache-Control: private, no-cache Accept: */* Accept-Encoding foo42bar")
+
+	var out bytes.Buffer
+	config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
+	logger, scrubber := initTestDebugLogger(&out, config)
+	scrubber.AddTermsToReplace(populateRedactionTerms(config, mockEngine))
+
+	logger.Info().Msg("header: map[Cache-Control:[private, no-cache] Content-Type:[application/vnd.api+json; charset=utf-8] Vary:[Accept-Encoding] X-Content-Type-Options:[nosniff]] foo42bar")
+
+	assert.Contains(t, out.String(), "header: map[Cache-Control:[private, no-cache] Content-Type:[application/vnd.api+json; charset=utf-8] Vary:[Accept-Encoding] X-Content-Type-Options:[nosniff]] ***")
+}
+
 func Test_debugLog_envValueOfShortWordInsidePunctuation_isRedacted(t *testing.T) {
 	mockController := gomock.NewController(t)
 	mockEngine := mocks.NewMockEngine(mockController)

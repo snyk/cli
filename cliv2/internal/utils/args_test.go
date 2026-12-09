@@ -395,3 +395,21 @@ func readFileContent(t *testing.T, path string) string {
 	require.NoError(t, err, "failed to read file %s", path)
 	return string(content)
 }
+
+func Test_GetUnknownParameters_HTTPHeaderTextInEnvValueIsNotRedacted(t *testing.T) {
+	env := []string{
+		"CI_HEADERS=Content-Type: application/json; charset=utf-8 Cache-Control: private, no-cache Accept: */*",
+		"X_SCRATCH_HEADERS=Accept-Encoding Pragma: no-cache, no-store, max-age=0 text/plain text/html application/vnd.api+json",
+		"X_SCRATCH_CSP=Content-Security-Policy: default-src 'none'; form-action 'self' X-Content-Type-Options X-Permitted-Cross-Domain-Policies Domain utf-8",
+	}
+
+	result := GetUnknownParameters([]string{"monitor"}, env, []string{"monitor"})
+
+	assert.Empty(t, result)
+}
+
+func Test_GetUnknownParameters_EnvValueNextToHTTPHeaderTextIsStillRedacted(t *testing.T) {
+	result := GetUnknownParameters([]string{"monitor"}, []string{"CI_HEADERS=Content-Type: application/json X-Api-Key: value-a1b2c3"}, []string{"monitor"})
+
+	assert.Equal(t, []string{"X-Api-Key", "X-Api-Key:", "value-a1b2c3"}, result)
+}
