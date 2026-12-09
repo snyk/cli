@@ -630,8 +630,8 @@ github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912 h
 github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912/go.mod h1:0dz+HUR/r7VLlQpLfF0a/F1tdHH84NLTZzCxjZ+Q1nk=
 github.com/snyk/farcaster v0.1.1-0.20261105195107-095e254b5ed9 h1:DGKLSV0Y8PXvSJVC1uC5CuHdxZSxVgDoBVyBm34E1lI=
 github.com/snyk/farcaster v0.1.1-0.20261105195107-095e254b5ed9/go.mod h1:X8TNC5an4UqbnI+W4vd9BPcWGCdb2WKT8QnHxo5lgVc=
-github.com/snyk/go-application-framework v0.64.0 h1:gXEtsYBnZOjoRgJYz+Ff9t6r/IqZftsqGT8HBTa5FL0=
-github.com/snyk/go-application-framework v0.64.0/go.mod h1:sZT+kTs3H/9cfHz0urW7ndHynoiGH6AssKSEBUSEoWk=
+github.com/snyk/go-application-framework v0.64.1 h1:DwJRpR6xGrJ+kCXeG3Nk01mGCzfERxSQe6bZSoG7l5c=
+github.com/snyk/go-application-framework v0.64.1/go.mod h1:kjwCmg/fMEob3Wzl0NvMyYz4u3nAVVMCQr0hYNYD4NM=
 github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f h1:6JiyUAk09kEzUfjplGjlwRkXqKfWKpjAjbYfRz2tQZk=
 github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f/go.mod h1:f42qLL7WXOS0od7dXJV/hK3myjms/r6HsXgLrg1HRRY=
 github.com/snyk/policy-engine v1.1.8 h1:3UByH4aMpk43/ji190Tj9nToUnep4g2WI0s+5tK4nnQ=

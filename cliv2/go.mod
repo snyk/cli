@@ -22,7 +22,7 @@ require (
 	github.com/snyk/code-client-go v1.32.0
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea
 	github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912
-	github.com/snyk/go-application-framework v0.64.0
+	github.com/snyk/go-application-framework v0.64.1
 	github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f
 	github.com/snyk/snyk-iac-capture v0.6.5
 	github.com/snyk/snyk-ls v0.0.0-20261111124117-59ad931080c0
