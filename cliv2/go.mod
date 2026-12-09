@@ -16,7 +16,7 @@ require (
 	github.com/snyk/cli-extension-dep-graph/v2 v2.20.8
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801
-	github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5
+	github.com/snyk/cli-extension-os-flows v0.0.0-20261202230425-dd342dcae439
 	github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9
 	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3
 	github.com/snyk/code-client-go v1.32.0

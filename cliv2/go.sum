@@ -552,8 +552,8 @@ github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d h1:O3xE1nUv
 github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d/go.mod h1:foIhZKRzoy6rteXN/80JZW353EtZR2IfadEMIk9J/0w=
 github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801 h1:5HKPOVV11CdUu2XGduf2dI8i9MbtKqEcydQqnhf3yHY=
 github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801/go.mod h1:oZjCZwMY5Zih4L22iOu34/MCW6wbJp076rrLxTBFvgk=
-github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5 h1:HpMNFoqlkPuek/d4aLEqpX2dSdTrk79fvkRRH6x3bD0=
-github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5/go.mod h1:HHO0WAkYUVa1ZGnyWWpqwtnbginSWxP/gbWZIJju5kg=
+github.com/snyk/cli-extension-os-flows v0.0.0-20261202230425-dd342dcae439 h1:FUIuP0i9JUOkR/uhqZUxGYOexDwSQWVqPRHwNDET3AA=
+github.com/snyk/cli-extension-os-flows v0.0.0-20261202230425-dd342dcae439/go.mod h1:HHO0WAkYUVa1ZGnyWWpqwtnbginSWxP/gbWZIJju5kg=
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 h1:Kz/UCPae7vRVeFlkkYHnyFRYue9gaO16enVnN7aclco=
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9/go.mod h1:YUDazoukFqA0OpYuACIoqVEsfPCAFXo9XotUk9RjmUY=
 github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 h1:2N+2o59egPUiH+k9rd79WwQMlgNJ2PMFeFIXtwWZDiM=
