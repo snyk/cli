@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"github.com/snyk/error-catalog-golang-public/snyk_errors"
 	"github.com/snyk/go-application-framework/pkg/auth"
 	"github.com/snyk/go-application-framework/pkg/configuration"
+	"github.com/snyk/go-application-framework/pkg/configuration/profile"
 	"github.com/snyk/go-application-framework/pkg/local_workflows/config_utils"
 	"github.com/snyk/go-application-framework/pkg/networking/middleware"
 	"github.com/snyk/go-application-framework/pkg/runtimeinfo"
@@ -31,24 +33,29 @@ func redactAuthorizationTokens(token string) string {
 	return tokenShaSum
 }
 
-func (r *cliRun) logHeaderAuthorizationInfo() (string, string, string) {
-	config := r.config
-	// the token shown is the one the configuration uses, which is the default one only for the default profile
-	networkAccess := workflow.CreateNetworkAccessFromEngine(r.engine, config)
-	oauthEnabled := "Disabled"
-	var authorization, tokenShaSum, tokenDetails, userAgent string
-
+// apiRequestHeaders returns the headers, credentials included, that a request to the API of config is sent with.
+func apiRequestHeaders(ctx context.Context, engine workflow.Engine, config configuration.Configuration) (http.Header, error) {
 	apiRequest := &http.Request{
 		URL:    config.GetUrl(configuration.API_URL),
 		Header: http.Header{},
 	}
+	apiRequest = apiRequest.WithContext(ctx)
+	err := workflow.CreateNetworkAccessFromEngine(engine, config).AddHeaders(apiRequest)
+	return apiRequest.Header, err
+}
 
-	err := networkAccess.AddHeaders(apiRequest)
+func (r *cliRun) logHeaderAuthorizationInfo() (string, string, string) {
+	config := r.config
+	oauthEnabled := "Disabled"
+	var authorization, tokenShaSum, tokenDetails, userAgent string
+
+	// the token shown is the one the configuration uses, which is the default one only for the default profile
+	headers, err := apiRequestHeaders(context.Background(), r.engine, config)
 	if err != nil {
 		r.logger.Print(err)
 	}
 
-	authHeader := apiRequest.Header.Get("Authorization")
+	authHeader := headers.Get("Authorization")
 	splitHeader := strings.Split(authHeader, " ")
 	if len(splitHeader) == 2 {
 		tokenType := splitHeader[0]
@@ -69,7 +76,7 @@ func (r *cliRun) logHeaderAuthorizationInfo() (string, string, string) {
 		}
 	}
 
-	userAgent = apiRequest.Header.Get("User-Agent")
+	userAgent = headers.Get("User-Agent")
 	platformFromUserAgent := strings.Split(userAgent, " ")
 	if len(platformFromUserAgent) > 1 {
 		userAgent = strings.Join(platformFromUserAgent[1:], " ")
@@ -142,6 +149,14 @@ func (r *cliRun) writeLogHeader() {
 	}
 
 	r.tablePrint("Cache", config.GetString(configuration.CACHE_PATH))
+	profileName := profile.Name(config)
+	if profileName == "" {
+		profileName = profile.DefaultName
+	}
+	r.tablePrint("Profile", profileName)
+	if location := configuration.StorageLocation(config); location != "" {
+		r.tablePrint("Config storage", location)
+	}
 	r.tablePrint("Organization", org)
 	r.tablePrint("Tenant", config.GetString(configuration.TENANT))
 	r.tablePrint("Insecure HTTPS", insecureHTTPS)
