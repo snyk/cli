@@ -69,7 +69,7 @@ Snyk ID for the issue to ignore, omitted if the `ignore` command used with `--fi
 
 ### `--expiry=<EXPIRY>`
 
-Expiry date in `YYYY-MM-DD` format.
+Expiry date for the ignore or exclude entry, for example `YYYY-MM-DD`.
 
 Supported formats:
 
@@ -77,11 +77,14 @@ Supported formats:
 
 [RFC 2822](https://tools.ietf.org/html/rfc2822)
 
-Default: 30 days or none if used with `--file-path`
+How long an ignore lasts depends on how you create it:
 
-Note: The `expiry` field is not required, it will use the default if omitted. If you need a permanent ignore, set the expiry to a date far in the future (for example, `9999-01-01`).
+- `snyk ignore` with `--id`: If you omit `--expiry` or pass a value that is not a valid date, the CLI sets the expiry to 30 days from now and writes it into the `.snyk` file. For issue ignores, the CLI always writes an `expires` value. To keep an ignore in place for a long time when you create it with the CLI, set `--expiry` to a date far in the future, for example `9999-01-01`.
+- `snyk ignore` with `--file-path`: If you omit `--expiry`, the CLI does not write an `expires` value for that exclude entry.
+- Hand-edited `.snyk` file: The `expires` field is optional. Omit it for a permanent ignore. For details, visit [The .snyk file](https://docs.snyk.io/scan-fix-and-prevent/prevent/policies/the-.snyk-file).
+- Ignores API: Omit the `expires` field for a permanent ignore. To set an expiry, use a future ISO 8601 timestamp. The API rejects an empty `expires` string. For details, visit [Ignores (v1)](../../snyk-api/reference/ignores-v1.md).
 
-To ensure that expiration dates are enforced for ignores, you must specify a valid expiration date. The date must be in the Date Time String Javascript format like `YYYY-MM-DDThh:mm:ss.fffZ`. If the specified expiration date does not adhere to this format, the ignore will be respected and persist indefinitely.
+In a hand-edited `.snyk` file, write `expires` in ISO 8601 format, such as `YYYY-MM-DD` or `YYYY-MM-DDThh:mm:ss.fffZ`. Snyk compares the value as text with the current time in that format, so other formats are not enforced as expected. For example, an ignore with an RFC 2822 date never expires.
 
 ### `--reason=<REASON>`
 

@@ -97,9 +97,10 @@ type cliRun struct {
 	// profileName is the configuration profile the run was started with. It is read once at startup, before config is
 	// replaced by the configuration of that profile, see selectProfile.
 	profileName string
-	// profileErr is the validation error of the profile, when the run could not select it. The run then keeps the default
-	// configuration, and the command fails with the error.
-	profileErr error
+	// configErr is why the configuration of the run cannot be used: SNYK-CLI-0041 when SNYK_CONFIG_FILE names a file
+	// that cannot be used, otherwise the validation error of the profile when the run could not select it. The run fails
+	// with the error before any command runs, see execute.
+	configErr error
 	// config is assigned in execute: first the default configuration, then once by selectProfile, which runs before the
 	// timeout can fire. The teardown reads it from the goroutine of the timeout, which is started after the selection.
 	config       configuration.Configuration
@@ -216,10 +217,6 @@ func (r *cliRun) runMainWorkflow(cmd *cobra.Command, args []string, rawArgs []st
 		return err
 	}
 
-	if r.profileErr != nil {
-		return r.profileErr
-	}
-
 	// init UI
 	errorUI := consoleui.WithErrorOutput(os.Stdout)
 	if output_workflow.DefaultOutputIsStructured(r.config) {
@@ -269,15 +266,12 @@ func runWorkflowAndProcessData(ctx context.Context, engine workflow.Engine, logg
 }
 
 func (r *cliRun) defaultCmd(args []string) error {
-	if err := r.refuseLegacyCommandForProfile(); err != nil {
-		return err
-	}
 	return r.invokeLegacyCLI(args)
 }
 
-// invokeLegacyCLI runs the legacy CLI with the given args. It does not check the profile, see defaultCmd.
+// invokeLegacyCLI runs the legacy CLI with the given args.
 func (r *cliRun) invokeLegacyCLI(args []string) error {
-	inputDirectory := cliv2.DetermineInputDirectory(args)
+	inputDirectory := cliv2.DetermineInputDirectory(basic_workflows.RemoveConfigProfile(args))
 	if len(inputDirectory) > 0 {
 		r.config.Set(configuration.INPUT_DIRECTORY, inputDirectory)
 	}
@@ -291,10 +285,9 @@ func (r *cliRun) invokeLegacyCLI(args []string) error {
 	return err
 }
 
-// runLegacyHelp shows the help of the legacy CLI. Help reads no credentials, so unlike a legacy command it is not refused
-// for a profile.
+// runLegacyHelp shows the help of the legacy CLI. Help reads no credentials, so it runs under a profile too.
 func (r *cliRun) runLegacyHelp() error {
-	filteredArgs := utils.RemoveSimilar(os.Args[1:], "--")
+	filteredArgs := utils.RemoveSimilar(basic_workflows.RemoveConfigProfile(os.Args[1:]), "--")
 	return r.invokeLegacyCLI(append(filteredArgs, "--help"))
 }
 
@@ -592,9 +585,9 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 	// (which reads logging.REDACTION_TERMS off of config) sees these terms on every run, not
 	// just under --debug, without forcing an ORGANIZATION/ORGANIZATION_SLUG network lookup
 	// before the command's own requests run.
-	// A profile that cannot be used must not make the report fall back to the credentials of the default profile.
-	if r.profileErr != nil {
-		r.logger.Printf("Not reporting this command, its profile cannot be used: %v", r.profileErr)
+	// A profile or SNYK_CONFIG_FILE that cannot be used must not make the report fall back to other credentials.
+	if r.configErr != nil {
+		r.logger.Printf("Not reporting this command, its configuration cannot be used: %v", r.configErr)
 	} else {
 		populateRedactionTerms(r.config, r.engine)
 	}
@@ -604,6 +597,10 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 
 	if cli_errors.IsFailure(err) {
 		allErrors, outputError = processError(err, errorList)
+		if explained := explainIgnoredConfigFile(teardownCtx, r.engine, r.config, outputError); explained != nil {
+			outputError = explained
+			allErrors = append([]error{explained}, allErrors...)
+		}
 	}
 
 	for _, tempError := range allErrors {
@@ -617,7 +614,7 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 
 	r.displayError(ctx, outputError, r.engine.GetUserInterface(), cliAnalytics.IsCiEnvironment())
 
-	if r.profileErr == nil {
+	if r.configErr == nil {
 		r.updateInstrumentationDataBeforeSending(cliAnalytics, startTime, ua, exitCode)
 
 		if !r.config.GetBool(configuration.ANALYTICS_DISABLED) {
@@ -628,17 +625,21 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 
 	// cleanup resources in use
 	// WARNING: deferred actions will execute AFTER cleanup; only defer if not impacted by this
-	cleanupOptions := []workflow.EngineInvokeOption{workflow.WithContext(teardownCtx)}
-	if r.profileErr != nil {
-		// nothing ran on the profile, the cleanup only removes what the process created
+	cleanupOptions := []workflow.EngineInvokeOption{
+		workflow.WithContext(teardownCtx),
+		workflow.WithoutPreInvokeHooks(),
+		workflow.WithoutPostInvokeHooks(),
+	}
+	if r.configErr != nil {
+		// nothing ran on the configuration, the cleanup only removes what the process created
 		cleanupOptions = append(cleanupOptions, workflow.WithConfig(r.config.Clone()))
 	}
 	if _, cleanupErr := r.engine.Invoke(basic_workflows.WORKFLOWID_GLOBAL_CLEANUP, cleanupOptions...); cleanupErr != nil {
 		r.logger.Printf("Failed to cleanup %v", cleanupErr)
 	}
 
-	if r.config.GetBool(configuration.DEBUG) && r.profileErr == nil {
-		r.writeLogFooter(exitCode, allErrors)
+	if r.config.GetBool(configuration.DEBUG) && r.configErr == nil {
+		r.writeLogFooter(exitCode, allErrors) //nolint:contextcheck // the footer repeats the startup header, which has no context
 	}
 
 	return exitCode
@@ -682,17 +683,26 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 		HasUserDoc:   helpDocs.HasUserDoc,
 	}
 	rootCommand := r.prepareRootCommand(helpRouter)
+	startupFlags := pflag.NewFlagSet("startup", pflag.ContinueOnError)
+	startupFlags.ParseErrorsAllowlist.UnknownFlags = true
+	startupFlags.SetOutput(io.Discard)
+	startupFlags.AddFlagSet(rootCommand.PersistentFlags())
+	startupFlags.StringP("help", "h", "", "")
+	startupFlags.Lookup("help").NoOptDefVal = "true"
 	// omit the first arg which is always `snyk`
-	_ = rootCommand.ParseFlags(os.Args[1:])
+	_ = startupFlags.Parse(os.Args[1:])
 
 	// create engine
-	r.config = configuration.NewWithOpts(
-		configuration.WithFiles("snyk"),
+	// read before the configuration exists, because it selects the file the configuration reads
+	configFile := os.Getenv(constants.SNYK_CONFIG_FILE_ENV)
+	r.config, err = configuration.NewWithError(
+		configFileOption(configFile),
 		configuration.WithSupportedEnvVars("NODE_EXTRA_CA_CERTS"),
 		configuration.WithSupportedEnvVarPrefixes("snyk_", "internal_", "test_"),
 		configuration.WithCachingEnabled(configuration.NoCacheExpiration),
 	)
-	err = r.config.AddFlagSet(rootCommand.LocalFlags())
+	r.configErr = configFileError(err)
+	err = r.config.AddFlagSet(rootCommand.PersistentFlags())
 	if err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, "Failed to add flags to root command", err)
 	}
@@ -709,7 +719,7 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	r.scrubber = scrubbedLogger
 	r.engine = app.CreateAppEngineWithOptions(app.WithZeroLogger(r.logger), app.WithConfiguration(r.config), app.WithRuntimeInfo(rInfo))
 
-	r.config.AddDefaultValue(configuration.FF_OAUTH_AUTH_FLOW_ENABLED, defaultOAuthFF(r.config))
+	r.config.AddDefaultValue(configuration.FF_OAUTH_AUTH_FLOW_ENABLED, defaultOAuthFF())
 	r.config.AddDefaultValue(configuration.FF_TRANSFORMATION_WORKFLOW, configuration.StandardDefaultValueFunction(true))
 	r.config.AddDefaultValue(configuration.NETWORK_REQUEST_RETRY_ALLOWED_PATHS, defaultNetworkRequestRetryAllowedPaths())
 
@@ -755,8 +765,8 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	// register theirs in engine.Init, and the defaults above are added before it, so Init is the earliest point at which that
 	// configuration is complete. The engine's profile registry exists only once the engine does. Keep this before setTimeout,
 	// whose teardown reads the configuration. The startup values are applied again because a derived configuration has none.
-	// A failed Init selects nothing.
-	if err == nil {
+	// A failed Init selects nothing, nor does an unusable SNYK_CONFIG_FILE, whose error a profile error would hide.
+	if err == nil && r.configErr == nil {
 		r.selectProfile()
 		applyStartupValues(r.config)
 	}
@@ -764,6 +774,14 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	// The writer knows the secrets of the default configuration. Add those of the configuration of the run, which is the
 	// one of the profile when one is selected, before anything else is logged.
 	r.scrubConfigurationSecrets()
+
+	// A configuration that cannot be used fails the run before any command runs: not a command, not the legacy CLI, not
+	// help, and not the debug header, which looks up the organization and would describe the default configuration. The
+	// error is displayed by the teardown, which cleans up without reporting, as for any failed run. The engine's default
+	// user interface shows the error.
+	if r.configErr != nil {
+		return r, r.tearDown(ctx, r.configErr, errorList, startTime, ua, r.engine.GetAnalytics())
+	}
 
 	// We want to scrub the debug log of sensitive information. Since we have a list of commands we know can occur, we can intersect that with arguments we don't recognize, and automatically scrub all those from the logs.
 	if debugEnabled {
@@ -882,6 +900,8 @@ func populateRedactionTerms(config configuration.Configuration, engine workflow.
 			knownTerms = append(knownTerms, machine.ID)
 		}
 	}
+	// The debug header shows the SNYK_CONFIG_FILE path, so every word the sweep below would take from it is known.
+	knownTerms = append(knownTerms, cliv2utils.GetUnknownParameters([]string{os.Getenv(constants.SNYK_CONFIG_FILE_ENV)}, nil, nil)...)
 	termsToRedact := cliv2utils.GetUnknownParameters(os.Args[1:], os.Environ(), knownTerms)
 	config.Set(logging.REDACTION_TERMS, termsToRedact)
 	return termsToRedact

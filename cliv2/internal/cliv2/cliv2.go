@@ -24,6 +24,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/snyk/error-catalog-golang-public/snyk_errors"
 	"github.com/snyk/go-application-framework/pkg/configuration"
+	"github.com/snyk/go-application-framework/pkg/configuration/profile"
 	"github.com/snyk/go-application-framework/pkg/instrumentation"
 	"github.com/snyk/go-application-framework/pkg/local_workflows/output_workflow"
 	"github.com/snyk/go-application-framework/pkg/runtimeinfo"
@@ -35,6 +36,7 @@ import (
 	debug_utils "github.com/snyk/cli/cliv2/internal/debug"
 	"github.com/snyk/cli/cliv2/internal/embedded"
 	"github.com/snyk/cli/cliv2/internal/embedded/cliv1"
+	"github.com/snyk/cli/cliv2/internal/identityenv"
 	"github.com/snyk/cli/cliv2/internal/proxy"
 )
 
@@ -74,6 +76,14 @@ const (
 	// the legacy CLI process via constants.SNYK_INTERNAL_REQUEST_CONCURRENCY_ENV.
 	ConfigKeyRequestConcurrency = "internal_request_concurrency"
 )
+
+// profileEnvVars name the profile of the legacy CLI. Only fillEnvironmentFromConfig sets them; inherited values are
+// removed, so a parent process cannot point the legacy CLI at another file.
+var profileEnvVars = []string{
+	constants.SNYK_INTERNAL_CONFIG_FILE_ENV,
+	constants.SNYK_CONFIG_PROFILE_ENV,
+	constants.SNYK_CONFIG_PROFILE_DIR_ENV,
+}
 
 var (
 	ErrIPCNotNeeded           = errors.New("no IPC communication was needed")
@@ -331,8 +341,12 @@ func PrepareV1EnvironmentVariables(
 	config configuration.Configuration,
 	args []string,
 ) (result []string, err error) {
+	if profile.IsProfile(config) && configuration.PinnedFile(config) == "" {
+		// Without the file of the profile the legacy CLI would read and write the default file.
+		return nil, fmt.Errorf("profile %q has no configuration file for the legacy CLI", profile.Name(config))
+	}
+
 	inputAsMap := utils.ToKeyValueMap(input, "=")
-	result = input
 
 	_, integrationNameExists := inputAsMap[constants.SNYK_INTEGRATION_NAME_ENV]
 	_, integrationVersionExists := inputAsMap[constants.SNYK_INTEGRATION_VERSION_ENV]
@@ -369,6 +383,15 @@ func PrepareV1EnvironmentVariables(
 			constants.SNYK_INTERNAL_REQUEST_CONCURRENCY_ENV,
 			constants.DEBUG_CONST,
 		}
+		blackList = append(blackList, profileEnvVars...)
+
+		if profile.IsProfile(config) {
+			// Under a named profile the ambient identity env must not reach the legacy CLI. The profile token and org
+			// are injected afterwards by fillEnvironmentFromConfig. SNYK_CFG_ENDPOINT is not listed: API URL is
+			// intentionally ambient (SNYK_API), and SNYK_API from the resolved config wins over SNYK_CFG_ENDPOINT in TS.
+			blackList = append(blackList, identityenv.Vars()...)
+			blackList = append(blackList, constants.SNYK_ORG_ENV)
+		}
 
 		for _, key := range blackList {
 			inputAsMap = utils.Remove(inputAsMap, key)
@@ -392,6 +415,18 @@ func PrepareV1EnvironmentVariables(
 		}
 
 		result = utils.ToSlice(inputAsMap, "=")
+	} else if profile.IsProfile(config) {
+		// Fail closed: the environment is not filled, so the ambient identity env would reach the legacy CLI unchanged.
+		result = nil
+	} else {
+		inherited := utils.ToKeyValueMap(input, "=")
+		for _, key := range profileEnvVars {
+			inherited = utils.Remove(inherited, key)
+		}
+		if file := configuration.PinnedFile(config); file != "" {
+			inherited[constants.SNYK_INTERNAL_CONFIG_FILE_ENV] = file
+		}
+		result = utils.ToSlice(inherited, "=")
 	}
 
 	return result, err
@@ -402,6 +437,16 @@ func fillEnvironmentFromConfig(inputAsMap map[string]string, config configuratio
 	inputAsMap[constants.SNYK_INTERNAL_ORGID_ENV] = config.GetString(configuration.ORGANIZATION)
 	inputAsMap[constants.SNYK_INTERNAL_ERR_FILE] = config.GetString(configKeyErrFile)
 	inputAsMap[constants.SNYK_TEMP_PATH] = config.GetString(configuration.TEMP_DIR_PATH)
+
+	// The legacy CLI gets no configuration, so it is told the pinned file. The Go CLI that it starts for some commands
+	// selects the same profile from the name and the directory.
+	if file := configuration.PinnedFile(config); file != "" {
+		inputAsMap[constants.SNYK_INTERNAL_CONFIG_FILE_ENV] = file
+		if name := profile.Name(config); name != "" {
+			inputAsMap[constants.SNYK_CONFIG_PROFILE_ENV] = name
+			inputAsMap[constants.SNYK_CONFIG_PROFILE_DIR_ENV] = filepath.Dir(file)
+		}
+	}
 
 	// Forward the resolved request concurrency to the legacy CLI when the user
 	// set the value. We can't use config.IsSet here: in GAF, IsSet does not
@@ -421,6 +466,18 @@ func fillEnvironmentFromConfig(inputAsMap map[string]string, config configuratio
 
 	if debug_utils.GetDebugLevel(config) == zerolog.TraceLevel {
 		inputAsMap["DEBUG"] = "*"
+	}
+
+	// Under a named profile the ambient identity env is removed with the blacklist, so the exact-case profile token is
+	// the only SNYK_TOKEN left for the child. A profile without a token (for example an OAuth-only profile) gets the
+	// placeholder that legacycliWorkflow injects for the default profile: the legacy CLI expects some token to be
+	// present and the internal proxy replaces the authentication.
+	if profile.IsProfile(config) {
+		token := config.GetString(configuration.AUTHENTICATION_TOKEN)
+		if token == "" {
+			token = "random"
+		}
+		inputAsMap[constants.SNYK_API_TOKEN_ENV] = token
 	}
 
 	_, orgEnVarExists := inputAsMap[constants.SNYK_ORG_ENV]
@@ -467,6 +524,10 @@ func (c *CLI) executeV1Default(ctx context.Context, proxyInfo *proxy.ProxyInfo, 
 	c.globalConfig.Set(configKeyErrFile, filePath)
 
 	snykCmd, err := c.PrepareV1Command(ctx, c.v1BinaryLocation, passThroughArgs, proxyInfo, c.GetIntegrationName(), GetFullVersion())
+	if err != nil && profile.IsProfile(c.globalConfig) {
+		// Fail closed: the legacy CLI does not run without the environment of the profile.
+		return err
+	}
 
 	if c.DebugLogger.Writer() != io.Discard {
 		c.DebugLogger.Println("Launching: ")

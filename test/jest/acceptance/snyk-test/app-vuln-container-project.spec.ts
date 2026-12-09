@@ -1,7 +1,10 @@
 import * as path from 'path';
-import { fakeServer } from '../../../acceptance/fake-server';
+import { FakeServer, fakeServer } from '../../../acceptance/fake-server';
 import { runSnykCLI } from '../../util/runSnykCLI';
-import { getServerPort } from '../../util/getServerPort';
+import {
+  getAvailableServerPort,
+  getServerPort,
+} from '../../util/getServerPort';
 import { isWindowsOperatingSystem, testIf } from '../../../utils';
 
 describe('container test projects behavior with --app-vulns, --file and --exclude-base-image-vulns flags', () => {
@@ -174,6 +177,35 @@ describe('container test projects behavior with --json flag', () => {
 });
 
 describe('container test projects behavior with --exclude-node-modules flag', () => {
+  let server: FakeServer;
+  let env: Record<string, string>;
+
+  beforeAll(async () => {
+    const port = await getAvailableServerPort(process);
+    const baseApi = '/api/v1';
+    env = {
+      ...process.env,
+      SNYK_API: 'http://localhost:' + port + baseApi,
+      SNYK_HOST: 'http://localhost:' + port,
+      SNYK_TOKEN: '123456789',
+    };
+    server = fakeServer(baseApi, env.SNYK_TOKEN);
+    await server.listenPromise(port);
+  });
+
+  afterEach(() => {
+    server.restore();
+  });
+
+  afterAll(async () => {
+    await server.closePromise();
+  });
+
+  const appTargetFiles = (stdout: string): string[] =>
+    JSON.parse(stdout)
+      .applications.map((app) => app.targetFile.replace(/\\/g, '/'))
+      .sort();
+
   // Dockerfile for node-slim-image.tar
   // FROM node:alpine
 
@@ -188,12 +220,14 @@ describe('container test projects behavior with --exclude-node-modules flag', ()
   it('should scan npm projects only when package.json and package-lock.json pairs are identified in the container image', async () => {
     const { code, stdout } = await runSnykCLI(
       `container test docker-archive:test/fixtures/container-projects/node-slim-image.tar --exclude-node-modules --json --exclude-base-image-vulns`,
+      { env },
     );
-    const jsonOutput = JSON.parse(stdout);
-    const applications = jsonOutput.applications;
 
-    expect(applications.length).toEqual(2);
-    expect(code).toEqual(1);
+    expect(appTargetFiles(stdout)).toEqual([
+      '/goof1/package.json',
+      '/package.json',
+    ]);
+    expect(code).toEqual(0);
   }, 120000);
 
   // Address as part CLI-1200
@@ -202,13 +236,15 @@ describe('container test projects behavior with --exclude-node-modules flag', ()
     async () => {
       const { code, stdout } = await runSnykCLI(
         `container test docker-archive:test/fixtures/container-projects/node-slim-image.tar --json --exclude-base-image-vulns`,
+        { env },
       );
-      const jsonOutput = JSON.parse(stdout);
-      const applications = jsonOutput.applications;
 
-      expect(applications.length).toEqual(3);
-
-      expect(code).toEqual(1);
+      expect(appTargetFiles(stdout)).toEqual([
+        '/goof1/package.json',
+        '/package.json',
+        '/usr/local/lib/node_modules',
+      ]);
+      expect(code).toEqual(0);
     },
     120000,
   );
