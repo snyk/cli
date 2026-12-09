@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -84,6 +85,14 @@ describe('profiles', () => {
       .filter((request) => request.url.startsWith('/rest/self'))
       .map((request) => String(request.headers.authorization));
 
+  /** The analytics events a server received in the current test. */
+  const analyticsEvents = (server: FakeServer) =>
+    server
+      .getRequests()
+      .filter((request) =>
+        /\/hidden\/orgs\/[^/]+\/analytics/.test(request.url),
+      );
+
   const listen = async (server: FakeServer, port: string) =>
     new Promise<void>((resolve) => server.listen(Number(port), resolve));
 
@@ -151,6 +160,29 @@ describe('profiles', () => {
     ).toEqual(0);
     expect(tokensUsed(defaultServer)).toEqual([`token ${defaultToken}`]);
     expect(tokensUsed(workServer)).toEqual([]);
+  });
+
+  it('reports in analytics whether a profile was used, by the hash of its name and never the name', async () => {
+    const withAnalytics = { SNYK_DISABLE_ANALYTICS: undefined };
+    expect((await whoami('--config-profile=work', withAnalytics)).code).toEqual(
+      0,
+    );
+    expect((await whoami('', withAnalytics)).code).toEqual(0);
+
+    const [workEvent] = analyticsEvents(workServer);
+    expect(
+      workEvent.body.data.attributes.runtime.platform.configuration,
+    ).toMatchObject({
+      profile: true,
+      profile_hash: createHash('sha256').update('work').digest('hex'),
+    });
+    expect(JSON.stringify(workEvent.body)).not.toMatch(/\bwork\b/);
+
+    const [defaultEvent] = analyticsEvents(defaultServer);
+    const defaultConfiguration =
+      defaultEvent.body.data.attributes.runtime.platform.configuration;
+    expect(defaultConfiguration.profile).toBe(false);
+    expect(defaultConfiguration).not.toHaveProperty('profile_hash');
   });
 
   it('keeps the profile files in the default directory of the config home without SNYK_CONFIG_PROFILE_DIR', async () => {
