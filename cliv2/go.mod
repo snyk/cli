@@ -1,6 +1,6 @@
 module github.com/snyk/cli/cliv2
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/elazarl/goproxy v1.9.4
