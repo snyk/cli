@@ -63,11 +63,18 @@ func defaultNetworkRequestRetryAllowedPaths() configuration.DefaultValueFunction
 	return callback
 }
 
+func applyFollowSymlinksFlag(config configuration.Configuration) {
+	if config.IsSet(followSymlinksFlag) {
+		config.Set(utils.FF_FILE_FILTER_FOLLOW_SYMLINKS, config.GetBool(followSymlinksFlag))
+	}
+}
+
 // applyStartupValues sets the values that the command line gives the run, and enables the preview feature flags when
 // preview features are on, unless the configuration sets them. It is applied to the default configuration before the
 // engine is initialized, and to the configuration of the selected profile after the selection, because a profile does
 // not carry the values of the default configuration.
 func applyStartupValues(config configuration.Configuration) {
+	applyFollowSymlinksFlag(config)
 	if noProxyAuth := config.GetBool(basic_workflows.PROXY_NOAUTH); noProxyAuth {
 		config.Set(configuration.PROXY_AUTHENTICATION_MECHANISM, httpauth.StringFromAuthenticationMechanism(httpauth.NoAuth))
 	}

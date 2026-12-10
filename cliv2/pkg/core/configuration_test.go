@@ -1,10 +1,18 @@
 package core
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
+	"github.com/google/uuid"
+	"github.com/rs/zerolog"
+	"github.com/snyk/go-application-framework/pkg/app"
 	"github.com/snyk/go-application-framework/pkg/auth"
 	"github.com/snyk/go-application-framework/pkg/configuration"
+	"github.com/snyk/go-application-framework/pkg/utils"
 	"github.com/snyk/go-httpauth/pkg/httpauth"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -88,4 +96,89 @@ func Test_applyStartupValues_proxyNoAuth(t *testing.T) {
 
 		assert.Equal(t, "untouched", config.GetString(configuration.PROXY_AUTHENTICATION_MECHANISM))
 	})
+}
+
+func Test_applyStartupValues_followSymlinksPrecedence(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name            string
+		args            []string
+		backendEnabled  bool
+		wantFollow      bool
+		wantGatewayCall bool
+	}{
+		{
+			name:            "flag unset and backend disabled defaults to false",
+			args:            nil,
+			backendEnabled:  false,
+			wantFollow:      false,
+			wantGatewayCall: true,
+		},
+		{
+			name:            "flag unset does not mask enabled backend feature flag",
+			args:            nil,
+			backendEnabled:  true,
+			wantFollow:      true,
+			wantGatewayCall: true,
+		},
+		{
+			name:            "bare --follow-symlinks overrides disabled backend",
+			args:            []string{"--follow-symlinks"},
+			backendEnabled:  false,
+			wantFollow:      true,
+			wantGatewayCall: false,
+		},
+		{
+			name:            "--follow-symlinks=true overrides disabled backend",
+			args:            []string{"--follow-symlinks=true"},
+			backendEnabled:  false,
+			wantFollow:      true,
+			wantGatewayCall: false,
+		},
+		{
+			name:            "--follow-symlinks=false overrides enabled backend",
+			args:            []string{"--follow-symlinks=false"},
+			backendEnabled:  true,
+			wantFollow:      false,
+			wantGatewayCall: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var gatewayCalls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gatewayCalls.Add(1)
+				w.Header().Set("Content-Type", "application/vnd.api+json")
+				_, _ = fmt.Fprintf(w, `{"data":{"attributes":{"evaluations":[{"key":"clientFileFilter_FollowSymlinks","value":%t}]}}}`, tc.backendEnabled)
+			}))
+			t.Cleanup(server.Close)
+
+			flags := getGlobalFLags()
+			require.NotNil(t, flags.Lookup(followSymlinksFlag))
+			require.NoError(t, flags.Parse(tc.args))
+
+			cfg := configuration.NewWithOpts()
+			cfg.Set(configuration.API_URL, server.URL)
+			cfg.Set(configuration.ORGANIZATION, uuid.NewString())
+			cfg.Set(configuration.AUTHENTICATION_TOKEN, "test-token")
+			require.NoError(t, cfg.AddFlagSet(flags))
+
+			logger := zerolog.Nop()
+			engine := app.CreateAppEngineWithOptions(app.WithConfiguration(cfg), app.WithZeroLogger(&logger))
+			applyStartupValues(cfg)
+			require.NoError(t, engine.Init())
+
+			assert.Equal(t, tc.wantFollow, cfg.GetBool(utils.FF_FILE_FILTER_FOLLOW_SYMLINKS))
+			assert.Equal(t, tc.wantFollow, cfg.Clone().GetBool(utils.FF_FILE_FILTER_FOLLOW_SYMLINKS))
+			if tc.wantGatewayCall {
+				assert.GreaterOrEqual(t, gatewayCalls.Load(), int32(1))
+			} else {
+				assert.Equal(t, int32(0), gatewayCalls.Load())
+			}
+		})
+	}
 }

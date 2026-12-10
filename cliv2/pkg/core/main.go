@@ -120,6 +120,7 @@ const (
 	debug_level_flag          string = "log-level"
 	integrationNameFlag       string = "integration-name"
 	maxNetworkRequestAttempts string = "max-attempts"
+	followSymlinksFlag        string = "follow-symlinks"
 	teardownTimeout                  = 5 * time.Second
 
 	codeUseUfmConfigKey   string = "internal_code_use_ufm"
@@ -216,6 +217,7 @@ func (r *cliRun) runMainWorkflow(cmd *cobra.Command, args []string, rawArgs []st
 		r.logger.Print("Failed to add flags", err)
 		return err
 	}
+	applyFollowSymlinksFlag(r.config)
 
 	// init UI
 	errorUI := consoleui.WithErrorOutput(os.Stdout)
@@ -380,6 +382,7 @@ func getGlobalFLags() *pflag.FlagSet {
 	globalFLags.String(integrationNameFlag, "", "")
 	globalFLags.String(profileFlag, "", "Use the settings of the named configuration profile instead of the default.")
 	globalFLags.Int(maxNetworkRequestAttempts, -1, "Maximum total network attempts, including the initial request (minimum: 1)")
+	globalFLags.Bool(followSymlinksFlag, false, "Follow symlinks when scanning files and directories")
 	return globalFLags
 }
 
