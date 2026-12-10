@@ -423,6 +423,9 @@ func PrepareV1EnvironmentVariables(
 		for _, key := range profileEnvVars {
 			inherited = utils.Remove(inherited, key)
 		}
+		if file := configuration.PinnedFile(config); file != "" {
+			inherited[constants.SNYK_INTERNAL_CONFIG_FILE_ENV] = file
+		}
 		result = utils.ToSlice(inherited, "=")
 	}
 
@@ -435,12 +438,14 @@ func fillEnvironmentFromConfig(inputAsMap map[string]string, config configuratio
 	inputAsMap[constants.SNYK_INTERNAL_ERR_FILE] = config.GetString(configKeyErrFile)
 	inputAsMap[constants.SNYK_TEMP_PATH] = config.GetString(configuration.TEMP_DIR_PATH)
 
-	// The legacy CLI gets no configuration, so it is told the file of the profile. The Go CLI that it starts for some
-	// commands selects the same profile from the name and the directory.
-	if name, file := profile.Name(config), configuration.PinnedFile(config); name != "" && file != "" {
-		inputAsMap[constants.SNYK_CONFIG_PROFILE_ENV] = name
-		inputAsMap[constants.SNYK_CONFIG_PROFILE_DIR_ENV] = filepath.Dir(file)
+	// The legacy CLI gets no configuration, so it is told the pinned file. The Go CLI that it starts for some commands
+	// selects the same profile from the name and the directory.
+	if file := configuration.PinnedFile(config); file != "" {
 		inputAsMap[constants.SNYK_INTERNAL_CONFIG_FILE_ENV] = file
+		if name := profile.Name(config); name != "" {
+			inputAsMap[constants.SNYK_CONFIG_PROFILE_ENV] = name
+			inputAsMap[constants.SNYK_CONFIG_PROFILE_DIR_ENV] = filepath.Dir(file)
+		}
 	}
 
 	// Forward the resolved request concurrency to the legacy CLI when the user
