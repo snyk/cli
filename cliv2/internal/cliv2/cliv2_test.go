@@ -528,6 +528,23 @@ func Test_PrepareV1EnvironmentVariables_theProfileFileComesFromTheProfile(t *tes
 		assertNoProfileVars(t, actual)
 	})
 
+	t.Run("the default profile with a pinned file gets only the file", func(t *testing.T) {
+		file := filepath.Join(t.TempDir(), "snyk.json")
+		config := configuration.NewWithOpts(configuration.WithPinnedFile(file))
+
+		actual, err := cliv2.PrepareV1EnvironmentVariables(inherited, "foo", "bar", "proxy", "cacertlocation", config, []string{})
+
+		require.NoError(t, err)
+		assert.Contains(t, actual, constants.SNYK_INTERNAL_CONFIG_FILE_ENV+"="+file)
+		for _, kv := range actual {
+			assert.False(t, strings.HasPrefix(kv, constants.SNYK_CONFIG_PROFILE_ENV+"="), kv)
+			assert.False(t, strings.HasPrefix(kv, constants.SNYK_CONFIG_PROFILE_DIR_ENV+"="), kv)
+		}
+		for _, kv := range inherited {
+			assert.NotContains(t, actual, kv)
+		}
+	})
+
 	t.Run("the default profile with a partial integration environment", func(t *testing.T) {
 		kept := []string{constants.SNYK_INTEGRATION_NAME_ENV + "=partial", "KEEP_ME=1"}
 
@@ -536,6 +553,14 @@ func Test_PrepareV1EnvironmentVariables_theProfileFileComesFromTheProfile(t *tes
 		var warning cliv2.EnvironmentWarning
 		require.ErrorAs(t, err, &warning)
 		assert.ElementsMatch(t, kept, actual)
+
+		file := filepath.Join(t.TempDir(), "snyk.json")
+		pinned := configuration.NewWithOpts(configuration.WithPinnedFile(file))
+
+		actual, err = cliv2.PrepareV1EnvironmentVariables(append(kept, inherited...), "foo", "bar", "proxy", "cacertlocation", pinned, []string{})
+
+		require.ErrorAs(t, err, &warning)
+		assert.ElementsMatch(t, append(kept, constants.SNYK_INTERNAL_CONFIG_FILE_ENV+"="+file), actual)
 	})
 }
 
