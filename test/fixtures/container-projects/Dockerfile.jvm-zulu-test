@@ -1,4 +1,4 @@
-FROM alpine:3.23
+FROM alpine:3.25.0
 
 # Simulate Azul Zulu JDK layout: release file lives under /usr/lib/jvm/<distro>/
 RUN mkdir -p /usr/lib/jvm/zulu-11-amd64
