@@ -1,16 +1,30 @@
 import {
+  createIacDir,
   extractBundle,
   makeFileAndDirectoryGenerator,
   createPathExclusionMatcher,
 } from '../../../../src/cli/commands/test/iac/local-execution/file-utils';
 import * as tar from 'tar';
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
 import { PassThrough } from 'stream';
 import { LOCAL_POLICY_ENGINE_DIR } from '../../../../src/cli/commands/test/iac/local-execution/local-cache';
 import * as path from 'path';
 import { ExcludeFlagInvalidInputError } from '../../../../src/lib/errors/exclude-flag-invalid-input';
 
 describe('extractBundle', () => {
-  jest.mock('fs');
+  let workDir: string;
+
+  beforeEach(() => {
+    workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'extract-bundle-'));
+    createIacDir();
+  });
+
+  afterEach(() => {
+    fs.rmSync(workDir, { recursive: true, force: true });
+    fs.rmSync(LOCAL_POLICY_ENGINE_DIR, { recursive: true, force: true });
+  });
 
   it('fails to write the file on disk', async () => {
     const mockReadable = new PassThrough();
@@ -22,24 +36,82 @@ describe('extractBundle', () => {
     await expect(actualPromise).rejects.toThrow(mockError);
   });
 
-  it('resolves data successfully', async () => {
-    const tarSpy = jest.spyOn(tar, 'x');
+  it.each([
+    ['a file stream', (file: string) => fs.createReadStream(file)],
+    [
+      'a piped pass-through stream',
+      (file: string) => fs.createReadStream(file).pipe(new PassThrough()),
+    ],
+  ])('extracts a large gzipped bundle from %s', async (_name, openStream) => {
+    const bundleSource = path.join(workDir, 'bundle');
+    fs.mkdirSync(bundleSource);
+    const wasm = crypto.randomBytes(3 * 1024 * 1024);
+    fs.writeFileSync(path.join(bundleSource, 'policy.wasm'), wasm);
+    fs.writeFileSync(path.join(bundleSource, 'data.json'), '{"rules":[]}');
+    const bundlePath = path.join(workDir, 'bundle.tar.gz');
+    await tar.c({ file: bundlePath, gzip: true, cwd: bundleSource }, [
+      'policy.wasm',
+      'data.json',
+    ]);
 
-    let receivedBundleData = '';
-    const mockUntarStream = new PassThrough();
-    mockUntarStream.on('data', (evt) => (receivedBundleData += evt.toString()));
-    tarSpy.mockImplementation(() => mockUntarStream as unknown as tar.Unpack);
+    await extractBundle(openStream(bundlePath));
 
-    const mockBundleStream = new PassThrough();
-    const extractBundlePromise = extractBundle(mockBundleStream);
-    mockBundleStream.write('zipped data');
-    mockBundleStream.end();
+    const extractedWasm = fs.readFileSync(
+      path.join(LOCAL_POLICY_ENGINE_DIR, 'policy.wasm'),
+    );
+    expect(extractedWasm.equals(wasm)).toBe(true);
+    expect(
+      fs.readFileSync(path.join(LOCAL_POLICY_ENGINE_DIR, 'data.json'), 'utf8'),
+    ).toEqual('{"rules":[]}');
+  });
 
-    await expect(extractBundlePromise).resolves.toEqual(undefined);
-    expect(tarSpy).toBeCalledWith({
-      C: expect.stringMatching(LOCAL_POLICY_ENGINE_DIR),
-    });
-    expect(receivedBundleData).toEqual('zipped data');
+  it('rejects with the source error when the stream fails midway', async () => {
+    const bundleSource = path.join(workDir, 'bundle');
+    fs.mkdirSync(bundleSource);
+    fs.writeFileSync(
+      path.join(bundleSource, 'policy.wasm'),
+      Buffer.alloc(8 * 1024 * 1024),
+    );
+    const bundlePath = path.join(workDir, 'bundle.tar.gz');
+    await tar.c({ file: bundlePath, gzip: true, cwd: bundleSource }, [
+      'policy.wasm',
+    ]);
+    const bundle = fs.readFileSync(bundlePath);
+    const sourceError = new Error('connection reset');
+    const failingStream = new PassThrough();
+    const uncaught = jest.fn();
+    process.on('uncaughtException', uncaught);
+
+    const extraction = extractBundle(failingStream);
+    failingStream.write(bundle.subarray(0, bundle.length / 2));
+    failingStream.destroy(sourceError);
+
+    await expect(extraction).rejects.toThrow(sourceError);
+    await new Promise((resolve) => setImmediate(resolve));
+    process.off('uncaughtException', uncaught);
+    expect(uncaught).not.toHaveBeenCalled();
+  });
+
+  it('rejects when the bundle is truncated', async () => {
+    const bundleSource = path.join(workDir, 'bundle');
+    fs.mkdirSync(bundleSource);
+    fs.writeFileSync(
+      path.join(bundleSource, 'policy.wasm'),
+      crypto.randomBytes(1024 * 1024),
+    );
+    const bundlePath = path.join(workDir, 'bundle.tar.gz');
+    await tar.c({ file: bundlePath, gzip: true, cwd: bundleSource }, [
+      'policy.wasm',
+    ]);
+    const truncatedPath = path.join(workDir, 'truncated.tar.gz');
+    fs.writeFileSync(
+      truncatedPath,
+      fs.readFileSync(bundlePath).subarray(0, 100 * 1024),
+    );
+
+    await expect(
+      extractBundle(fs.createReadStream(truncatedPath)),
+    ).rejects.toThrow();
   });
 });
 

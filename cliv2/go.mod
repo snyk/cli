@@ -1,6 +1,6 @@
 module github.com/snyk/cli/cliv2
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/elazarl/goproxy v1.9.4
@@ -12,17 +12,17 @@ require (
 	github.com/pkg/errors v0.9.1
 	github.com/rs/zerolog v1.35.1
 	github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8
-	github.com/snyk/cli-extension-ai-bom v0.0.0-20260817214817-d0a81ac40172
-	github.com/snyk/cli-extension-dep-graph/v2 v2.20.7
+	github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf
+	github.com/snyk/cli-extension-dep-graph/v2 v2.26.5
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801
-	github.com/snyk/cli-extension-os-flows v0.0.0-20261111151648-8bc401dd3ae5
+	github.com/snyk/cli-extension-os-flows v0.0.0-20261209142206-520b17e03026
 	github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9
-	github.com/snyk/cli-extension-secrets v0.0.0-20261125125809-58775b26a6a7
-	github.com/snyk/code-client-go v1.31.9
+	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3
+	github.com/snyk/code-client-go v1.32.0
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea
-	github.com/snyk/error-catalog-golang-public v0.0.0-20261119144155-109f0f29231f
-	github.com/snyk/go-application-framework v0.60.1
+	github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912
+	github.com/snyk/go-application-framework v0.66.0
 	github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f
 	github.com/snyk/snyk-iac-capture v0.6.5
 	github.com/snyk/snyk-ls v0.0.0-20261111124117-59ad931080c0
@@ -44,6 +44,7 @@ require (
 	cloud.google.com/go/monitoring v1.29.0 // indirect
 	cloud.google.com/go/storage v1.64.0 // indirect
 	dario.cat/mergo v1.0.2 // indirect
+	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.33.0 // indirect
 	github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.57.0 // indirect
 	github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.57.0 // indirect
@@ -248,14 +249,15 @@ require (
 	go.opentelemetry.io/otel/sdk/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/crypto/openpgp v0.1.0-deprecated // indirect
 	golang.org/x/exp v0.0.0-20260603202125-055de637280b // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.36.0 // indirect
-	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/term v0.47.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/term v0.48.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/api v0.292.0 // indirect
 	google.golang.org/genproto v0.0.0-20260519071638-aa98bba5eb94 // indirect

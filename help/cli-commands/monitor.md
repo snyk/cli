@@ -457,6 +457,14 @@ This option is mandatory if you specify a value for the `--file` parameter that 
 
 For complete information about the command see [`--package-manager=<PACKAGE_MANAGER_NAME>`](https://docs.snyk.io/snyk-cli/commands/monitor#package-manager-less-than-package_manager_name-greater-than)\`\`
 
+## Options for Swift projects
+
+### `--swift-cleanup-build-dir=false`
+
+By default, Snyk resolves each Swift package into a temporary build folder and removes it after the scan, so the scan does not leave a `.build` folder in the package folder.
+
+To turn this off, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` folder in each package folder, and Snyk does not remove it.
+
 ## Options for scanning using `--unmanaged`
 
 The following `snyk monitor` options can be used with `--unmanaged` as documented in this help.

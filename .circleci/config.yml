@@ -19,10 +19,10 @@ parameters:
   go_version:
     type: string
     # https://go.dev/doc/devel/release
-    default: '1.27.4'
+    default: '1.27.5'
   fips_go_version:
     type: string
-    default: '1.27.4'
+    default: '1.27.5'
   gh_version:
     type: string
     # https://github.com/cli/cli/releases
@@ -348,7 +348,7 @@ commands:
           command: |
             .\scripts\windows\install-gradle.ps1
       - run:
-          name: Install .NET SDK 8.0.100 (native)
+          name: Install .NET SDK 8.0.100 and 11.0.100 (native)
           shell: powershell
           command: |
             .\scripts\windows\install-dotnet-sdk.ps1
@@ -1147,6 +1147,29 @@ workflows:
                 - '/release.*/'
                 - '/.*e2e.*/'
 
+      - binary-composition-check:
+          name: check embedded runtime (Node.js/OpenSSL)
+          context:
+            - team_hammerhead-cli
+            - devex_cli_docker_hub
+            - team-cli-workflow-context
+          requires:
+            - build linux amd64
+            - build linux arm64
+            - build linux fips amd64
+            - build linux fips arm64
+            - build alpine amd64
+            - build alpine arm64
+            - build macOS amd64
+            - build macOS arm64
+            - build windows amd64
+          filters:
+            branches:
+              only:
+                - main
+                - '/release.*/'
+                - '/.*e2e.*/'
+
       - create_deployment_artifacts:
           name: create deployment artifacts
           go_target_os: linux
@@ -1169,6 +1192,7 @@ workflows:
             - build linux static amd64
             - build linux static arm64
             - build fix & protect
+            - check embedded runtime (Node.js/OpenSSL)
           filters:
             branches:
               only:
@@ -1916,6 +1940,29 @@ jobs:
     steps:
       - prepare-workspace
       - install-deps-<< parameters.install_deps_extension >>
+      - when:
+          condition:
+            matches:
+              pattern: '^(docker.*|alpine.*)'
+              value: << parameters.executor >>
+          steps:
+            - run:
+                # The build image gets SDK 11 from .circleci/Dockerfile once it is rebuilt.
+                # Until then, install it here; this is a no-op on an image that has it.
+                name: Install .NET SDK 11 if missing
+                command: |
+                  if dotnet --list-sdks 2>/dev/null | grep -q '^11\.'; then
+                    echo ".NET SDK 11 already installed"
+                  else
+                    # Alpine images have wget but no curl.
+                    if command -v curl >/dev/null; then
+                      curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+                    else
+                      wget -q https://dot.net/v1/dotnet-install.sh -O /tmp/dotnet-install.sh
+                    fi
+                    bash /tmp/dotnet-install.sh --channel 11.0
+                  fi
+                  dotnet --list-sdks
       - run:
           name: Create Maven cache key
           command: >-
@@ -1974,6 +2021,16 @@ jobs:
           path: test/reports
       - store_artifacts:
           path: test/reports
+
+  binary-composition-check:
+    executor: docker-amd64
+    steps:
+      - prepare-workspace
+      - run:
+          name: Check Node.js/OpenSSL embedded in the binaries and test them as an SBOM
+          command: SNYK_TOKEN="${TEST_SNYK_TOKEN}" ./release-scripts/binary-composition-check.sh
+      - store_artifacts:
+          path: binary-releases/sbom
 
   sign:
     parameters:

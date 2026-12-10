@@ -128,6 +128,42 @@ test('test command line test --strict-out-of-sync=false', (t) => {
   t.end();
 });
 
+test('test command line test --swift-cleanup-build-dir=false', (t) => {
+  const cliArgs = [
+    '/Users/dror/.nvm/versions/node/v6.9.2/bin/node',
+    '/Users/dror/work/snyk/snyk-internal/cli',
+    'test',
+    '--swift-cleanup-build-dir=false',
+  ];
+  const result = args(cliArgs);
+  t.equal(result.options.swiftCleanupBuildDir, false);
+  t.end();
+});
+
+test('test command line test --swift-cleanup-build-dir', (t) => {
+  const cliArgs = [
+    '/Users/dror/.nvm/versions/node/v6.9.2/bin/node',
+    '/Users/dror/work/snyk/snyk-internal/cli',
+    'test',
+    '--swift-cleanup-build-dir',
+  ];
+  const result = args(cliArgs);
+  t.equal(result.options.swiftCleanupBuildDir, true);
+  t.end();
+});
+
+test('test command line test without --swift-cleanup-build-dir', (t) => {
+  const cliArgs = [
+    '/Users/dror/.nvm/versions/node/v6.9.2/bin/node',
+    '/Users/dror/work/snyk/snyk-internal/cli',
+    'test',
+  ];
+  const result = args(cliArgs);
+  t.equal(result.options.swiftCleanupBuildDir, undefined);
+  t.equal(result.options['swift-cleanup-build-dir'], undefined);
+  t.end();
+});
+
 test('test command line test --dotnet-runtime-resolution', (t) => {
   const cliArgs = [
     '/Users/dror/.nvm/versions/node/v6.9.2/bin/node',

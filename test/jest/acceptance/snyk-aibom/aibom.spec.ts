@@ -258,6 +258,21 @@ describe('snyk aibom (mocked servers only)', () => {
       expect(stdout).toContain('Forbidden (SNYK-AIBOM-0002)');
     });
 
+    test('handles rate limiting', async () => {
+      expect(server.getRequests().length).toEqual(0);
+      server.setStatusCode(429);
+      const { code, stdout } = await runSnykCLI(
+        `aibom ${pythonChatbotProject}`,
+        {
+          env,
+        },
+      );
+      const aiBomRequests = aiBomRestEndpointRequests(server.getRequests());
+      expect(aiBomRequests).toEqual(['POST:/ai_boms']);
+      expect(code).toEqual(2);
+      expect(stdout).toContain('Service temporarily throttled (SNYK-0001)');
+    });
+
     test('handles a project with all files excluded', async () => {
       const { code, stdout } = await runSnykCLI(
         `aibom ${excludedProject} --experimental`,
