@@ -211,34 +211,49 @@ async function pruneContainerResultGraph(
     return depGraph;
   }
 
-  // A pruned graph drops repeated paths, so a path-scoped ignore could hide
-  // paths that aren't ignored. Keep every path when one applies.
+  // Pruning drops paths, so ignores that depend on a path or on fixability
+  // can match differently.
   if (!options['ignore-policy']) {
     const policyText = res?.meta?.policy || payloadPolicy;
     const issueIds = new Set(
       affectedPkgs.flatMap((pkgInfo) => Object.keys(pkgInfo.issues || {})),
     );
-    if (policyText && (await hasPathScopedIgnore(policyText, issueIds))) {
-      debug('Path-scoped ignore found, not pruning container result graph');
+    if (policyText && (await hasPathDependentIgnore(policyText, issueIds))) {
+      debug('Path-dependent ignore found, not pruning container result graph');
       return depGraph;
     }
   }
 
   const prunedGraph = await pruneVulnerablePathsGraph(depGraph, pkgManager);
-  analytics.add('containerResultGraphPruned', prunedGraph !== depGraph);
+  const pruned = prunedGraph !== depGraph;
+  if (pruned) {
+    debug('Pruned repeated paths from the container result graph');
+  }
+  analytics.add('containerResultGraphPruned', pruned);
   return prunedGraph;
 }
 
-async function hasPathScopedIgnore(
+type IgnoreRuleMeta = { disregardIfFixable?: unknown } | null | undefined;
+
+async function hasPathDependentIgnore(
   policyText: string,
   issueIds: Set<string>,
 ): Promise<boolean> {
   const policy = await snykPolicy.loadFromText(policyText);
-  return Object.entries(policy.ignore || {}).some(
-    ([issueId, rules]) =>
-      issueIds.has(issueId) &&
-      rules.some((rule) => Object.keys(rule).some((path) => path !== '*')),
-  );
+  return Object.entries(policy.ignore || {})
+    .filter(([issueId]) => issueIds.has(issueId))
+    .flatMap(([, rules]) => rules.flatMap((rule) => Object.entries(rule)))
+    .some(([path, meta]) => isPathScoped(path) || isFixabilityDependent(meta));
+}
+
+function isPathScoped(path: string): boolean {
+  return path !== '*';
+}
+
+// Truthy, not `=== true`: snyk-policy keeps the raw value and tests it for
+// truthiness when it filters, so `'false'` still disregards fixable paths.
+function isFixabilityDependent(meta: IgnoreRuleMeta): boolean {
+  return !!meta?.disregardIfFixable;
 }
 
 function isTestDependenciesResponse(
