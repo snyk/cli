@@ -88,6 +88,7 @@ export interface Options {
   exclude?: string;
   excludePaths?: string;
   strictOutOfSync?: boolean;
+  swiftCleanupBuildDir?: boolean;
   // Used only with the IaC mode & Docker plugin. Allows requesting some experimental/unofficial features.
   experimental?: boolean;
   // Used with the Docker plugin only. Allows application scanning.
@@ -297,6 +298,7 @@ export type SupportedUserReachableFacingCliArgs =
   | 'yarn-workspaces'
   | 'maven-aggregate-project'
   | 'maven-skip-wrapper'
+  | 'swift-cleanup-build-dir'
   | 'include-provenance'
   | 'fingerprint-algorithm'
   | 'exclude-paths'
