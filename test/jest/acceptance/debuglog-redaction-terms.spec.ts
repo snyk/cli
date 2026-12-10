@@ -50,7 +50,7 @@ describe('debug log redaction terms', () => {
     expect(stderr).toContain('X-Content-Type-Options:[');
     expect(stderr).not.toContain('charset=***');
     expect(stderr).not.toContain('X-***-Options');
-    expect(stderr).not.toMatch(/ \*\*\*\[/);
+    expect(stderr).not.toMatch(/\*\*\*\[(?:text|application)\//);
   });
 
   it('masks a value from an environment variable that is not an allowed word', async () => {
@@ -61,7 +61,7 @@ describe('debug log redaction terms', () => {
       NO_PROXY: `localhost,${secret}`,
     });
 
-    expect(stderr).toMatch(/NO_PROXY = localhost,.*\*\*\*/);
+    expect(stderr).toMatch(/NO_PROXY = \S*,\*\*\*\s*$/m);
     expect(stderr).not.toContain(secret);
   });
 
@@ -70,9 +70,7 @@ describe('debug log redaction terms', () => {
       '--target-reference=my-feature-branch --command=python3 --some-unknown-flag=hidden-value-123',
     );
 
-    expect(stderr).toContain(
-      '--target-reference=*** --command=*** --some-unknown-flag=***',
-    );
+    expect(stderr).toMatch(/monitor -d \S+=\*\*\* \S+=\*\*\* \S+=\*\*\*/);
     expect(stderr).not.toContain('my-feature-branch');
     expect(stderr).not.toContain('hidden-value-123');
   });

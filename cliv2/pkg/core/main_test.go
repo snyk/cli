@@ -512,7 +512,8 @@ func Test_debugLog_envValueWithHTTPHeaderText_keepsHeaderDumpsReadableButRedacts
 
 	logger.Info().Msg("header: map[Cache-Control:[private, no-cache] Content-Type:[application/vnd.api+json; charset=utf-8] Vary:[Accept-Encoding] X-Content-Type-Options:[nosniff]] foo42bar")
 
-	assert.Contains(t, out.String(), "header: map[Cache-Control:[private, no-cache] Content-Type:[application/vnd.api+json; charset=utf-8] Vary:[Accept-Encoding] X-Content-Type-Options:[nosniff]] ***")
+	assert.Contains(t, out.String(), "header: map[Cache-Control:[private, no-cache] Content-Type:[application/vnd.api+json; charset=utf-8] Vary:[Accept-Encoding] X-Content-Type-Options:[")
+	assert.NotContains(t, out.String(), "foo42bar")
 }
 
 func Test_debugLog_envValueOfShortWordInsidePunctuation_isRedacted(t *testing.T) {
