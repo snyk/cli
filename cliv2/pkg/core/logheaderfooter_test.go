@@ -3,14 +3,21 @@ package core
 import (
 	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/rs/zerolog"
 	"github.com/snyk/error-catalog-golang-public/cli"
 	"github.com/snyk/go-application-framework/pkg/configuration"
+	"github.com/snyk/go-application-framework/pkg/configuration/profile"
 	"github.com/snyk/go-application-framework/pkg/runtimeinfo"
 	"github.com/snyk/go-application-framework/pkg/workflow"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/snyk/cli/cliv2/internal/constants"
 )
 
 func writeLogHeaderWithMachineID(t *testing.T, id string, err error) string {
@@ -63,6 +70,88 @@ func Test_writeLogHeader_showsTenant(t *testing.T) {
 	r.writeLogHeader()
 
 	assert.Contains(t, out.String(), "Tenant:                my-tenant")
+}
+
+func Test_writeLogHeader_showsProfileAndConfigStorage(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	pinned := filepath.Join(t.TempDir(), "staging.json")
+
+	tests := []struct {
+		name        string
+		opts        []configuration.Opts
+		profile     string
+		wantName    string
+		wantStorage bool
+	}{
+		{name: "default file", opts: []configuration.Opts{configFileOption("")}, wantName: "default", wantStorage: true},
+		{name: "SNYK_CONFIG_FILE", opts: []configuration.Opts{configFileOption(pinned)}, wantName: "default", wantStorage: true},
+		{name: "named profile", opts: []configuration.Opts{configFileOption(pinned)}, profile: "staging", wantName: "staging", wantStorage: true},
+		{name: "in memory", wantName: "default"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			config := configuration.NewWithOpts(tt.opts...)
+			if tt.profile != "" {
+				profile.SetMarker(config, tt.profile)
+			}
+			engine := workflow.NewWorkFlowEngine(config)
+			engine.SetRuntimeInfo(runtimeinfo.New())
+
+			var out bytes.Buffer
+			logger := zerolog.New(&out)
+			r := newTestRun()
+			r.logger, r.config, r.engine = &logger, config, engine
+
+			r.writeLogHeader()
+
+			assert.Contains(t, out.String(), "Profile:               "+tt.wantName)
+			location := configuration.StorageLocation(config)
+			if !tt.wantStorage {
+				assert.Empty(t, location)
+				assert.NotContains(t, out.String(), "Config storage:")
+				return
+			}
+			require.NotEmpty(t, location)
+			assert.Contains(t, out.String(), "Config storage:        "+location)
+		})
+	}
+}
+
+func Test_writeLogHeader_scrubbedConfigStorageShowsFileFromEnvironment(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+
+	tests := []struct {
+		name     string
+		path     string
+		wantTail string
+	}{
+		{name: "outside the home directory", path: filepath.Join(t.TempDir(), "outside", "snyk.json"), wantTail: filepath.Join("outside", "snyk.json")},
+		{name: "under the home directory", path: filepath.Join(home, "my config", "snyk.json"), wantTail: filepath.Join("my config", "snyk.json")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.NoError(t, os.MkdirAll(filepath.Dir(tt.path), 0o700))
+			t.Setenv(constants.SNYK_CONFIG_FILE_ENV, tt.path)
+			config := configuration.NewWithOpts(configFileOption(tt.path))
+			engine := workflow.NewWorkFlowEngine(config)
+			engine.SetRuntimeInfo(runtimeinfo.New())
+
+			var out bytes.Buffer
+			logger, scrubber := initTestDebugLogger(&out, config)
+			scrubber.AddTermsToReplace(populateRedactionTerms(config, engine))
+			r := newTestRun()
+			r.logger, r.config, r.engine = &logger, config, engine
+
+			r.writeLogHeader()
+
+			assert.Regexp(t, `Config storage: +.*`+regexp.QuoteMeta(string(filepath.Separator)+tt.wantTail), out.String())
+			assert.NotContains(t, out.String(), home)
+		})
+	}
 }
 
 func Test_writeLogHeader_showsMachineID(t *testing.T) {

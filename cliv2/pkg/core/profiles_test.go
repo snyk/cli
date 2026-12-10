@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -152,14 +153,14 @@ func Test_selectProfile_theConfigurationOfTheRunIsTheProfile(t *testing.T) {
 	t.Run("without a profile the configuration is the default one", func(t *testing.T) {
 		r.profileName = ""
 		r.selectProfile()
-		require.NoError(t, r.profileErr)
+		require.NoError(t, r.configErr)
 		assert.Same(t, base, r.config)
 	})
 
 	t.Run("the selected profile is the configuration of the run", func(t *testing.T) {
 		r := &cliRun{engine: engine, config: base, logger: &logger, profileName: "work"}
 		r.selectProfile()
-		require.NoError(t, r.profileErr)
+		require.NoError(t, r.configErr)
 		assert.NotSame(t, base, r.config)
 		assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
 	})
@@ -171,7 +172,7 @@ func Test_selectProfile_theConfigurationOfTheRunIsTheProfile(t *testing.T) {
 		initRun(t, r)
 		r.profileName = "broken"
 		r.selectProfile()
-		catalogErr := requireCatalogError(t, r.profileErr, cli.NewConfigProfileUnreadableError("").ErrorCode)
+		catalogErr := requireCatalogError(t, r.configErr, cli.NewConfigProfileUnreadableError("").ErrorCode)
 		assert.Contains(t, catalogErr.Detail, "broken")
 		content, err := os.ReadFile(filepath.Join(profileDir, "broken.json"))
 		require.NoError(t, err)
@@ -190,7 +191,7 @@ func Test_selectProfile_theConfigurationNamesTheProfileAndItsFile(t *testing.T) 
 
 	r.selectProfile()
 
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 	assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN), "the registry read the profile from the file")
 	assert.Equal(t, "work", profile.Name(r.config))
 	assert.Equal(t, filepath.Join(profileDir, "work.json"), configuration.PinnedFile(r.config))
@@ -207,7 +208,7 @@ func Test_selectProfile_aProfileWithoutAFileIsEmpty(t *testing.T) {
 		initRun(t, r)
 		r.profileName = "fresh"
 		r.selectProfile()
-		require.NoError(t, r.profileErr, "a missing file is not an error")
+		require.NoError(t, r.configErr, "a missing file is not an error")
 		return r, base, profileDir
 	}
 
@@ -256,7 +257,7 @@ func Test_selectProfile_failsWhenTheRegistryIsUnavailable(t *testing.T) {
 		r := &cliRun{engine: engine, config: base, logger: &logger, profileName: "work"}
 
 		r.selectProfile()
-		_ = requireCatalogError(t, r.profileErr, cli.NewConfigProfileDirectoryInvalidError("").ErrorCode)
+		_ = requireCatalogError(t, r.configErr, cli.NewConfigProfileDirectoryInvalidError("").ErrorCode)
 		assert.Same(t, base, r.config)
 	})
 
@@ -265,7 +266,7 @@ func Test_selectProfile_failsWhenTheRegistryIsUnavailable(t *testing.T) {
 		r := &cliRun{config: base, profileName: "work"}
 
 		r.selectProfile()
-		_ = requireCatalogError(t, r.profileErr, cli.NewConfigProfilesUnavailableError("").ErrorCode)
+		_ = requireCatalogError(t, r.configErr, cli.NewConfigProfilesUnavailableError("").ErrorCode)
 		assert.Same(t, base, r.config)
 	})
 }
@@ -285,7 +286,7 @@ func Test_selectProfile_failsWhenTheIgnoredEnvVarsCannotBeSet(t *testing.T) {
 	r.profileName = "work"
 	r.selectProfile()
 
-	_ = requireCatalogError(t, r.profileErr, cli.NewConfigProfilesUnavailableError("").ErrorCode)
+	_ = requireCatalogError(t, r.configErr, cli.NewConfigProfilesUnavailableError("").ErrorCode)
 	assert.Same(t, base, r.config, "the run keeps the default configuration")
 	assert.Equal(t, "default-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
 }
@@ -385,7 +386,7 @@ func Test_selectProfile_environmentCredentialsDoNotApplyToAProfile(t *testing.T)
 	r := &cliRun{engine: engine, config: base, logger: &logger, profileName: "work"}
 
 	r.selectProfile()
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 	assert.True(t, profile.IsProfile(r.config))
 	assert.Empty(t, r.config.GetString(configuration.AUTHENTICATION_TOKEN))
 	assert.Equal(t, "env-token", base.GetString(configuration.AUTHENTICATION_TOKEN), "default config still sees the env token")
@@ -415,7 +416,7 @@ func Test_ignoredIdentityEnvVars_areOnlyInTheDebugLog(t *testing.T) {
 		engine.SetUserInterface(userInterface)
 
 		r.selectProfile()
-		require.NoError(t, r.profileErr)
+		require.NoError(t, r.configErr)
 		require.NoError(t, r.defaultCmd([]string{"legacy-cmd"}))
 
 		assert.Equal(t, 1, *invocations)
@@ -458,9 +459,10 @@ func newProfileRun(t *testing.T, profileDir string) (*cliRun, configuration.Conf
 	return r, base
 }
 
-// recordedRequest is what requestLog keeps of a request: the method and the Authorization header.
+// recordedRequest is what requestLog keeps of a request: the method, path, and Authorization header.
 type recordedRequest struct {
 	method        string
+	path          string
 	authorization string
 }
 
@@ -475,12 +477,22 @@ func newRequestLog(t *testing.T) (*httptest.Server, *requestLog) {
 	log := &requestLog{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		log.mu.Lock()
-		log.requests = append(log.requests, recordedRequest{method: req.Method, authorization: req.Header.Get("Authorization")})
+		log.requests = append(log.requests, recordedRequest{
+			method:        req.Method,
+			path:          req.URL.Path,
+			authorization: req.Header.Get("Authorization"),
+		})
 		log.mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
 	t.Cleanup(server.Close)
 	return server, log
+}
+
+func (l *requestLog) recorded() []recordedRequest {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.requests)
 }
 
 // reset forgets the requests received so far.
@@ -522,7 +534,7 @@ func Test_sendAnalytics_sendsTheCredentialsOfTheProfile(t *testing.T) {
 	r, _ := newProfileRun(t, profileDir)
 	r.profileName = "work"
 	r.selectProfile()
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 
 	r.sendAnalytics(context.Background(), analytics.New())
 
@@ -535,7 +547,7 @@ func Test_logHeaderAuthorizationInfo_showsTheTokenOfTheProfile(t *testing.T) {
 	r, _ := newProfileRun(t, profileDir)
 	r.profileName = "work"
 	r.selectProfile()
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 
 	authorization, _, _ := r.logHeaderAuthorizationInfo()
 
@@ -569,7 +581,7 @@ func Test_settingSetAfterTheSelection_reachesTheEngineOnTheProfileOnly(t *testin
 	base.Set(profile.ConfigKey, "work")
 	r.profileName = "work"
 	r.selectProfile()
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 	r.config.Set(setting, true)
 
 	assert.NotSame(t, base, r.config, "the run works on the profile")
@@ -596,7 +608,7 @@ func Test_tearDown_afterTheSelectionDoesNotReportWithTheDefaultCredentials(t *te
 	initRun(t, r)
 	r.profileName = "work"
 	r.selectProfile()
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 	// the engine looks up the organization with the default configuration while it initializes, which is not the teardown
 	defaultLog.reset()
 
@@ -608,6 +620,24 @@ func Test_tearDown_afterTheSelectionDoesNotReportWithTheDefaultCredentials(t *te
 	for _, authorization := range reports {
 		assert.Equal(t, "token work-token", authorization)
 	}
+}
+
+// Init runs before selectProfile, so only the default host can be reached from Init with a profile selected: the profile
+// endpoint is pinned unreachable for that reason. Init must not use the default token; the flag evaluation (CLI-2138)
+// is fixed by plan step 3.
+func Test_engineInit_withAProfile_doesNotCallTheApiWithTheDefaultToken(t *testing.T) {
+	defaultServer, defaultLog := newRequestLog(t)
+	profileDir := t.TempDir()
+	writeProfileWithEndpoint(t, profileDir, "work", "work-token", "http://127.0.0.1:9")
+	r, base := newProfileRun(t, profileDir)
+	base.Set(configuration.API_URL, defaultServer.URL)
+	base.Set(configuration.ORGANIZATION, testOrgID)
+	base.Set(profile.ConfigKey, "work")
+	r.profileName = "work"
+
+	initRun(t, r)
+
+	assert.Empty(t, defaultLog.all(), "Init must not call the API with the default profile's token (CLI-2138)")
 }
 
 // testOrgID is an organization id, which GAF accepts as it is. A slug would be looked up through the API.
@@ -632,7 +662,7 @@ func Test_selectProfile_flagsAndStartupValues(t *testing.T) {
 		r := &cliRun{engine: engine, config: base, logger: &logger, profileName: base.GetString(profile.ConfigKey)}
 		initRun(t, r)
 		r.selectProfile()
-		require.NoError(t, r.profileErr)
+		require.NoError(t, r.configErr)
 		return r, base
 	}
 
@@ -672,7 +702,7 @@ func Test_selectProfile_flagsAndStartupValues(t *testing.T) {
 
 		r.selectProfile()
 
-		require.NoError(t, r.profileErr)
+		require.NoError(t, r.configErr)
 		assert.Equal(t, "set-at-startup", base.GetString("internal_startup_value"))
 		assert.Empty(t, r.config.GetString("internal_startup_value"))
 	})
@@ -690,7 +720,7 @@ func Test_selectProfile_flagsAndStartupValues(t *testing.T) {
 
 		r.selectProfile()
 
-		require.NoError(t, r.profileErr)
+		require.NoError(t, r.configErr)
 		assert.True(t, r.config.GetBool("internal_startup_default"))
 	})
 }
@@ -702,7 +732,7 @@ func Test_applyStartupValues_setsThePreviewFlagsOfTheSelectedProfile(t *testing.
 	r, base := newProfileRun(t, profileDir)
 	r.profileName = "work"
 	r.selectProfile()
-	require.NoError(t, r.profileErr)
+	require.NoError(t, r.configErr)
 
 	applyStartupValues(r.config)
 
@@ -715,22 +745,41 @@ func Test_applyStartupValues_setsThePreviewFlagsOfTheSelectedProfile(t *testing.
 // initialized, because the registry of the profiles belongs to the engine. The profile is read from its own directory,
 // and the developer's configuration is not used.
 func Test_execute_theProfileOfTheRunIsSelected(t *testing.T) {
-	profileDir := t.TempDir()
-	writeProfile(t, profileDir, "work", "work-token")
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("SNYK_CONFIG_PROFILE_DIR", profileDir)
-	// Ambient SNYK_TOKEN is ignored under a named profile: selectProfile sets the identity names on the registry.
-	t.Setenv("SNYK_TOKEN", "ambient-env-token")
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{name: "profile before --help", args: []string{"snyk", "--" + profileFlag + "=work", "--help"}},
+		{name: "--help before profile", args: []string{"snyk", "--help", "--" + profileFlag + "=work"}},
+		{name: "-h before profile", args: []string{"snyk", "-h", "--" + profileFlag + "=work"}},
+		{name: "--help=iac before profile", args: []string{"snyk", "--help=iac", "--" + profileFlag + "=work"}},
+		{name: "-h=iac before profile", args: []string{"snyk", "-h=iac", "--" + profileFlag + "=work"}},
+	}
 
-	oldArgs := append([]string{}, os.Args...)
-	os.Args = []string{"snyk", "--" + profileFlag + "=work", "--help"}
-	defer func() { os.Args = oldArgs }()
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			profileDir := t.TempDir()
+			writeProfileWithEndpoint(t, profileDir, "work", "work-token", "http://127.0.0.1:9")
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("SNYK_API", "http://127.0.0.1:9")
+			t.Setenv("SNYK_DISABLE_ANALYTICS", "1")
+			t.Setenv("SNYK_CONFIG_PROFILE", "")
+			t.Setenv("SNYK_CONFIG_PROFILE_DIR", profileDir)
+			// Ambient SNYK_TOKEN is ignored under a named profile: selectProfile sets the identity names on the registry.
+			t.Setenv("SNYK_TOKEN", "ambient-env-token")
 
-	r, _ := execute(nil)
+			oldArgs := append([]string{}, os.Args...)
+			os.Args = tc.args
+			defer func() { os.Args = oldArgs }()
 
-	require.NoError(t, r.profileErr, "the profile is selected, the engine supports profiles at that point")
-	assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
-	assert.NotEqual(t, "ambient-env-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
+			r, _ := execute(nil)
+
+			require.NoError(t, r.configErr, "the profile is selected, the engine supports profiles at that point")
+			assert.True(t, r.helpProvided)
+			assert.Equal(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
+			assert.NotEqual(t, "ambient-env-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN))
+		})
+	}
 }
 
 // Test_execute_aFailedEngineInitDoesNotSelectTheProfile: when the engine fails to initialize, the run is an error about
@@ -752,7 +801,7 @@ func Test_execute_aFailedEngineInitDoesNotSelectTheProfile(t *testing.T) {
 	r, exitCode := execute([]workflow.ExtensionInit{failingExt})
 
 	assert.Equal(t, constants.SNYK_EXIT_CODE_ERROR, exitCode)
-	require.NoError(t, r.profileErr, "a failed engine init is not reported as a profile problem")
+	require.NoError(t, r.configErr, "a failed engine init is not reported as a profile problem")
 	assert.NotEqual(t, "work-token", r.config.GetString(configuration.AUTHENTICATION_TOKEN), "the profile is not selected")
 }
 
@@ -768,14 +817,21 @@ func Test_execute_aBrokenProfileFailsBeforeAnyCommand(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
 			t.Setenv("SNYK_CONFIG_PROFILE_DIR", profileDir)
 			t.Setenv("SNYK_API", server.URL)
+			t.Setenv("SNYK_TOKEN", "default-token")
+			t.Setenv("SNYK_CFG_ORG", testOrgID)
 
 			oldArgs := append([]string{}, os.Args...)
 			os.Args = append([]string{"snyk", "--" + profileFlag + "=broken"}, args...)
 			defer func() { os.Args = oldArgs }()
 
-			var commandRuns, legacyRuns int
+			var commandRuns, legacyRuns, postHookRuns int
 			extension := func(engine workflow.Engine) error {
 				if err := registerCountingWorkflow(engine, workflow.NewWorkflowIdentifier("test-cmd"), &commandRuns); err != nil {
+					return err
+				}
+				if err := workflow.AddPostInvokeHook(engine, func(context.Context, workflow.Engine, workflow.InvokeOutput) {
+					postHookRuns++
+				}); err != nil {
 					return err
 				}
 				return registerCountingWorkflow(engine, basic_workflows.WORKFLOWID_LEGACY_CLI, &legacyRuns)
@@ -788,11 +844,13 @@ func Test_execute_aBrokenProfileFailsBeforeAnyCommand(t *testing.T) {
 			})
 
 			assert.Equal(t, constants.SNYK_EXIT_CODE_ERROR, exitCode)
-			_ = requireCatalogError(t, r.profileErr, cli.NewConfigProfileUnreadableError("").ErrorCode)
+			catalogErr := requireCatalogError(t, r.configErr, cli.NewConfigProfileUnreadableError("").ErrorCode)
 			assert.Contains(t, stdout, "Configuration profile unreadable", "the error is displayed")
+			assert.Contains(t, stdout, catalogErr.ErrorCode)
 			assert.Equal(t, 0, commandRuns, "the command does not run")
 			assert.Equal(t, 0, legacyRuns, "the legacy CLI does not run")
-			assert.Empty(t, log.posts(), "nothing is reported")
+			assert.Equal(t, 0, postHookRuns, "post-invoke hooks do not run")
+			assert.Empty(t, log.recorded(), "no request is sent to the default host")
 			content, err := os.ReadFile(filepath.Join(profileDir, "broken.json"))
 			require.NoError(t, err)
 			assert.Equal(t, corruptProfileContent, string(content), "the corrupt file is not overwritten")
