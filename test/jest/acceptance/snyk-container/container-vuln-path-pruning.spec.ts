@@ -61,11 +61,14 @@ function fanInDepGraph(width: number, depth: number, extraRootDeps: string[]) {
   };
 }
 
+type UpgradePathItem = { name: string; version: string; newVersion?: string };
+
 function testResponse(
   width: number,
   depth: number,
   vulnPkgs: string[] = ['deep@1.0.0'],
   extraRootDeps: string[] = [],
+  upgradePaths: { path: UpgradePathItem[] }[] = [],
 ) {
   const issues = vulnPkgs.map((id) => {
     const [name, version] = id.split('@');
@@ -74,7 +77,7 @@ function testResponse(
       pkgVersion: version,
       issueId: `SNYK-TEST-${id}`,
       fixInfo: {
-        upgradePaths: [],
+        upgradePaths,
         isPatchable: false,
         nearestFixedInVersion: '',
       },
@@ -220,6 +223,77 @@ describe('snyk container test: vulnerable path pruning', () => {
     // 81 paths, of which the 3^2 = 9 under l0-p0 > l1-p0 are ignored.
     expect(code).toEqual(1);
     expect(parse(stdout).vulnerabilities).toHaveLength(72);
+  });
+
+  // snyk-policy tests the raw value for truthiness, so the string 'false'
+  // disregards fixable paths too.
+  it.each(['true', "'false'"])(
+    'keeps every path when a disregardIfFixable: %s ignore applies',
+    async (disregardIfFixable) => {
+      const policyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snyk-policy-'));
+      fs.writeFileSync(
+        path.join(policyDir, '.snyk'),
+        [
+          'version: v1.25.0',
+          'ignore:',
+          '  SNYK-TEST-deep@1.0.0:',
+          "    - '*':",
+          '        reason: test',
+          `        disregardIfFixable: ${disregardIfFixable}`,
+          '',
+        ].join('\n'),
+      );
+      // Only one of the 81 paths is fixable, and pruning drops it: within
+      // l0-p1 it keeps l0-p1 > l1-p0 > l2-p0 > l3-p0 > deep.
+      const fixablePath = [
+        { name: 'app', version: '1.0.0' },
+        { name: 'l0-p1', version: '1.0.0', newVersion: '2.0.0' },
+        { name: 'l1-p2', version: '1.0.0' },
+        { name: 'l2-p2', version: '1.0.0' },
+        { name: 'l3-p2', version: '1.0.0' },
+        { name: 'deep', version: '1.0.0' },
+      ];
+      server.setCustomResponse(
+        testResponse(3, 4, ['deep@1.0.0'], [], [{ path: fixablePath }]),
+      );
+      const { code, stdout } = await runSnykCLI(
+        `${TEST_CMD} --prune-repeated-subdependencies --policy-path=${policyDir}`,
+        { env },
+      );
+
+      // The fixable path isn't ignored, so the issue is still reported.
+      expect(code).toEqual(1);
+      const vulns = parse(stdout).vulnerabilities;
+      expect(vulns).toHaveLength(1);
+      expect(vulns[0].from).toEqual(
+        fixablePath.map((p) => `${p.name}@${p.version}`),
+      );
+    },
+  );
+
+  it('prunes when an affected issue has an empty * ignore entry', async () => {
+    const policyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'snyk-policy-'));
+    fs.writeFileSync(
+      path.join(policyDir, '.snyk'),
+      [
+        'version: v1.25.0',
+        'ignore:',
+        '  SNYK-TEST-l3-p0@1.0.0:',
+        "    - '*':",
+        '',
+      ].join('\n'),
+    );
+    server.setCustomResponse(testResponse(3, 4, ['deep@1.0.0', 'l3-p0@1.0.0']));
+    const { code, stdout } = await runSnykCLI(
+      `${TEST_CMD} --prune-repeated-subdependencies --policy-path=${policyDir}`,
+      { env },
+    );
+
+    // l3-p0 is ignored on every path; deep keeps 9 of its 81 paths.
+    expect(code).toEqual(1);
+    const vulns = parse(stdout).vulnerabilities;
+    expect(vulns.every((v) => v.id === 'SNYK-TEST-deep@1.0.0')).toBe(true);
+    expect(vulns).toHaveLength(9);
   });
 
   it('writes the unpruned graph with --print-deps --json-file-output', async () => {
