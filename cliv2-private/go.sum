@@ -614,8 +614,8 @@ github.com/snyk/cli-extension-os-flows v0.0.0-20261209142206-520b17e03026 h1:b4A
 github.com/snyk/cli-extension-os-flows v0.0.0-20261209142206-520b17e03026/go.mod h1:612YxRBokOEFFmmci5kfs3Z/9QpksV5x3FgvIhCdZHk=
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 h1:Kz/UCPae7vRVeFlkkYHnyFRYue9gaO16enVnN7aclco=
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9/go.mod h1:YUDazoukFqA0OpYuACIoqVEsfPCAFXo9XotUk9RjmUY=
-github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 h1:2N+2o59egPUiH+k9rd79WwQMlgNJ2PMFeFIXtwWZDiM=
-github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3/go.mod h1:XBUa1ffkBCttBlTeJR40H+1hRFmybCOHiL0Hb4cfjbY=
+github.com/snyk/cli-extension-secrets v0.0.0-20261208103425-7f851ae52dc2 h1:oSSa/NltFpbdAaEUQ8BUfL1HwlhTILKxRoilmQCpFXo=
+github.com/snyk/cli-extension-secrets v0.0.0-20261208103425-7f851ae52dc2/go.mod h1:XBUa1ffkBCttBlTeJR40H+1hRFmybCOHiL0Hb4cfjbY=
 github.com/snyk/cli-extension-studio v1.0.9 h1:YTz8PIcC5SSFVTwQ2rZzfZ30kIzMFK/+cmGqKvmpprg=
 github.com/snyk/cli-extension-studio v1.0.9/go.mod h1:l6vjI9Pm4dmS53v4Djs7mmeOKVub1+qEze7TWE2xVw0=
 github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f h1:oTIN7BNxAd2jgvC/383pKEqF35H89ysZpsztXh6HhHg=
