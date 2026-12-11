@@ -33,6 +33,19 @@ func redactAuthorizationTokens(token string) string {
 	return tokenShaSum
 }
 
+// getAccessTokenLabel returns a descriptive label for PAT tokens based on their prefix.
+// Returns "access token (user)" for snyk_uat.* tokens, "access token (service account)" for snyk_sat.* tokens,
+// and "access token" for other PAT-like tokens.
+func getAccessTokenLabel(token string) string {
+	if strings.HasPrefix(token, "snyk_uat.") {
+		return "access token (user)"
+	}
+	if strings.HasPrefix(token, "snyk_sat.") {
+		return "access token (service account)"
+	}
+	return "access token"
+}
+
 // apiRequestHeaders returns the headers, credentials included, that a request to the API of config is sent with.
 func apiRequestHeaders(ctx context.Context, engine workflow.Engine, config configuration.Configuration) (http.Header, error) {
 	apiRequest := &http.Request{
@@ -61,7 +74,7 @@ func (r *cliRun) logHeaderAuthorizationInfo() (string, string, string) {
 		tokenType := splitHeader[0]
 		token := splitHeader[1]
 		if tokenType == string(auth.AUTH_TYPE_TOKEN) && auth.IsAuthTypePAT(token) {
-			tokenType = string(auth.AUTH_TYPE_PAT)
+			tokenType = getAccessTokenLabel(token)
 		}
 		tokenShaSum = redactAuthorizationTokens(token)
 		tokenDetails = fmt.Sprintf(" (type=%s)", tokenType)

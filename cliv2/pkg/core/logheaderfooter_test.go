@@ -195,3 +195,81 @@ func Test_writeLogHeader_keepsEachMachineIDErrorOnOneLine(t *testing.T) {
 
 	assert.Contains(t, out, "  Error:               SNYK-CLI-0031 Machine ID not persisted: No machine id could be stored: locking /etc/snyk/machine-id.json.lock: permission denied; open /home/u/.snyk/machine-id.json: permission denied")
 }
+
+func Test_getAccessTokenLabel(t *testing.T) {
+	tests := []struct {
+		name     string
+		token    string
+		expected string
+	}{
+		{
+			name:     "user access token",
+			token:    "snyk_uat.1a2b3c4d.mySuperSecret_Token-Value.aChecksum_123-Value",
+			expected: "access token (user)",
+		},
+		{
+			name:     "service account access token",
+			token:    "snyk_sat.abcd1234.anotherSecret_Token-Value.checksum456_Value",
+			expected: "access token (service account)",
+		},
+		{
+			name:     "unrecognized PAT-like token",
+			token:    "snyk_other.12345678.someToken.checksum",
+			expected: "access token",
+		},
+		{
+			name:     "empty token",
+			token:    "",
+			expected: "access token",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := getAccessTokenLabel(tt.token)
+			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+func Test_logHeaderAuthorizationInfo_showsCorrectTokenType(t *testing.T) {
+	tests := []struct {
+		name     string
+		token    string
+		expected string
+	}{
+		{
+			name:     "user access token",
+			token:    "snyk_uat.1a2b3c4d.mySuperSecret_Token-Value.aChecksum_123-Value",
+			expected: "type=access token (user)",
+		},
+		{
+			name:     "service account access token",
+			token:    "snyk_sat.abcd1234.anotherSecret_Token-Value.checksum456_Value",
+			expected: "type=access token (service account)",
+		},
+		{
+			name:     "legacy UUID token",
+			token:    "12345678-1234-1234-1234-123456789012",
+			expected: "type=token",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			config := configuration.NewWithOpts()
+			config.Set(configuration.AUTHENTICATION_TOKEN, tt.token)
+			engine := workflow.NewWorkFlowEngine(config)
+			engine.SetRuntimeInfo(runtimeinfo.New())
+
+			var out bytes.Buffer
+			logger := zerolog.New(&out)
+			r := newTestRun()
+			r.logger, r.config, r.engine = &logger, config, engine
+
+			r.writeLogHeader()
+
+			assert.Contains(t, out.String(), tt.expected)
+		})
+	}
+}
