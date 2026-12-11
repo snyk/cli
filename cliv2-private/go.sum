@@ -616,8 +616,8 @@ github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 h1:Kz/UCPa
 github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9/go.mod h1:YUDazoukFqA0OpYuACIoqVEsfPCAFXo9XotUk9RjmUY=
 github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 h1:2N+2o59egPUiH+k9rd79WwQMlgNJ2PMFeFIXtwWZDiM=
 github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3/go.mod h1:XBUa1ffkBCttBlTeJR40H+1hRFmybCOHiL0Hb4cfjbY=
-github.com/snyk/cli-extension-studio v1.0.9 h1:YTz8PIcC5SSFVTwQ2rZzfZ30kIzMFK/+cmGqKvmpprg=
-github.com/snyk/cli-extension-studio v1.0.9/go.mod h1:l6vjI9Pm4dmS53v4Djs7mmeOKVub1+qEze7TWE2xVw0=
+github.com/snyk/cli-extension-studio v1.0.10 h1:XUy3orl86Y5G+TMkyks/aZGu4yXg//Our5pooYk43OE=
+github.com/snyk/cli-extension-studio v1.0.10/go.mod h1:wjc8HONa+ryGSm5RHFLE5nzlcBkfO+swuYejdEzAxhs=
 github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f h1:oTIN7BNxAd2jgvC/383pKEqF35H89ysZpsztXh6HhHg=
 github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f/go.mod h1:Ai4bM9JuAVEVrMTB+3gfgYiKWSyQGJfIHbvP+q/suqc=
 github.com/snyk/code-client-go v1.32.0 h1:f+E2u1HFgC4wBZIqsM+T4DiGjE63u0zUHG+B9AlsvNE=
