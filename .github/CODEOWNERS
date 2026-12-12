@@ -1,5 +1,5 @@
 # CLI
-* @snyk/developer-agentic-experience_endpoint-experience @snyk/developer-experience_cli
+* @snyk/developer-agentic-experience_endpoint-experience @snyk/developer-experience_cli @snyk/approval-approver-bot
 
 # Unify
-src/lib/plugins/uv/ @snyk/engines_sca-scanners @snyk/developer-experience_cli @snyk/developer-agentic-experience_endpoint-experience
+src/lib/plugins/uv/ @snyk/engines_sca-scanners @snyk/developer-experience_cli @snyk/developer-agentic-experience_endpoint-experience @snyk/approval-approver-bot
