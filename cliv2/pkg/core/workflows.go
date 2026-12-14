@@ -13,6 +13,7 @@ import (
 	"github.com/snyk/container-cli/pkg/container"
 	workflows "github.com/snyk/go-application-framework/pkg/local_workflows/connectivity_check_extension"
 	"github.com/snyk/go-application-framework/pkg/local_workflows/ignore_workflow"
+	"github.com/snyk/go-application-framework/pkg/signingservice"
 	"github.com/snyk/go-application-framework/pkg/workflow"
 	"github.com/snyk/snyk-iac-capture/pkg/capture"
 	"github.com/snyk/snyk-ls/ls_extension"
@@ -36,6 +37,7 @@ func initExtensions(engine workflow.Engine, additionalExts []workflow.ExtensionI
 	engine.AddExtensionInitializer(code.Init)
 	engine.AddExtensionInitializer(workflows.InitConnectivityCheckWorkflow)
 	engine.AddExtensionInitializer(ignore_workflow.InitIgnoreWorkflows)
+	engine.AddExtensionInitializer(signingservice.Init)
 	engine.AddExtensionInitializer(agentscan.Init)
 	engine.AddExtensionInitializer(secrets.Init)
 

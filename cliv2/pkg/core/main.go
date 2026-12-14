@@ -30,6 +30,7 @@ import (
 
 	"github.com/snyk/go-application-framework/pkg/analytics"
 	"github.com/snyk/go-application-framework/pkg/app"
+	"github.com/snyk/go-application-framework/pkg/auth"
 	"github.com/snyk/go-application-framework/pkg/configuration"
 	"github.com/snyk/go-application-framework/pkg/configuration/profile"
 	"github.com/snyk/go-application-framework/pkg/instrumentation"
@@ -722,6 +723,10 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	r.config.AddDefaultValue(configuration.FF_OAUTH_AUTH_FLOW_ENABLED, defaultOAuthFF())
 	r.config.AddDefaultValue(configuration.FF_TRANSFORMATION_WORKFLOW, configuration.StandardDefaultValueFunction(true))
 	r.config.AddDefaultValue(configuration.NETWORK_REQUEST_RETRY_ALLOWED_PATHS, defaultNetworkRequestRetryAllowedPaths())
+	// On a managed machine the client assertions come from the signing daemon. Other machines register nothing.
+	if src := auth.DetectSystemMachineSource(); src.Managed {
+		auth.SetMachineClientAssertionSource(r.config, src.Source)
+	}
 
 	// init NetworkAccess
 	ua := networking.UserAgent(networking.UaWithConfig(r.config), networking.UaWithRuntimeInfo(rInfo), networking.UaWithOS(internalOS))
