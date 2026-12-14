@@ -18,6 +18,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import type { AddressInfo } from 'net';
 import { getCliBinaryPath } from '../util/getCliBinaryPath';
 import { runCommand } from '../util/runCommand';
+import { withFipsEnvIfNeeded } from '../util/fipsTestHelper';
 import { getFirstIPv4Address } from '../../acceptance/fake-server';
 
 // A name other than localhost, so the legacy CLI's traffic goes through the CLI's internal proxy as well (localhost
@@ -335,8 +336,8 @@ function exitCleanup(): void {
 }
 
 // The runner's environment minus anything that configures Snyk, so no ambient token, API or service directory leaks
-// in, and no proxy, since the fake server is local. The rest has to pass through: the FIPS runners get their OpenSSL setup from it, and the binary panics at start
-// without it.
+// in, and no proxy, since the fake server is local. The rest passes through (library paths and so on). FIPS runners
+// also need OPENSSL_CONF, which withFipsEnvIfNeeded adds like runSnykCLI does; without it the FIPS binary panics at start.
 function inheritedEnv(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
@@ -359,12 +360,12 @@ async function startDaemon(): Promise<void> {
   const logPath = path.join(root, `daemon-${Date.now()}.log`);
   const logFd = fs.openSync(logPath, 'a');
   const child = spawn(binary, ['signing-service', 'start'], {
-    env: {
+    env: withFipsEnvIfNeeded({
       ...inheritedEnv(),
       HOME: daemonHome,
       SNYK_DISABLE_ANALYTICS: '1',
       [SERVICE_DIR_VAR]: serviceDir,
-    },
+    }),
     stdio: ['ignore', logFd, logFd],
   });
   fs.closeSync(logFd);
@@ -409,7 +410,7 @@ async function runCli(
   extraEnv: Record<string, string> = {},
 ): Promise<CliRun> {
   const home = fs.mkdtempSync(path.join(root, 'home-'));
-  const env: Record<string, string> = {
+  const env = withFipsEnvIfNeeded({
     ...inheritedEnv(),
     HOME: home,
     NODE_EXTRA_CA_CERTS: caPath,
@@ -417,7 +418,7 @@ async function runCli(
     SNYK_DISABLE_ANALYTICS: '1',
     [SERVICE_DIR_VAR]: serviceDir,
     ...extraEnv,
-  };
+  });
   const started = Date.now();
   const result = await runCommand(binary, args, {
     env,
