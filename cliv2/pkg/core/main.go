@@ -724,7 +724,7 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	r.config.AddDefaultValue(configuration.FF_TRANSFORMATION_WORKFLOW, configuration.StandardDefaultValueFunction(true))
 	r.config.AddDefaultValue(configuration.NETWORK_REQUEST_RETRY_ALLOWED_PATHS, defaultNetworkRequestRetryAllowedPaths())
 	// On a managed machine the client assertions come from the signing daemon. Other machines register nothing.
-	if src := auth.DetectSystemMachineSource(); src.Managed {
+	if src := auth.DetectSystemMachineSource(r.config); src.Managed {
 		auth.SetMachineClientAssertionSource(r.config, src.Source)
 	}
 
