@@ -877,6 +877,7 @@ var allowedWords = map[string]bool{
 	"macos":                true,
 	"magiclink":            true,
 	"major":                true,
+	"makecert":             true,
 	"makeselfsignedcert":   true,
 	"making":               true,
 	"malformed":            true,
