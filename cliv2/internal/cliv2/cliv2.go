@@ -381,6 +381,7 @@ func PrepareV1EnvironmentVariables(
 			constants.SNYK_OPENSSL_CONF,
 			constants.SNYK_INTERNAL_PREVIEW_FEATURES_ENABLED,
 			constants.SNYK_INTERNAL_REQUEST_CONCURRENCY_ENV,
+			constants.SNYK_INTERNAL_KEEP_SNYK_ENV,
 			constants.DEBUG_CONST,
 		}
 		blackList = append(blackList, profileEnvVars...)
@@ -423,6 +424,7 @@ func PrepareV1EnvironmentVariables(
 		for _, key := range profileEnvVars {
 			inherited = utils.Remove(inherited, key)
 		}
+		inherited[constants.SNYK_INTERNAL_KEEP_SNYK_ENV] = constants.SNYK_INTERNAL_KEEP_SNYK_ENV_ENABLED
 		if file := configuration.PinnedFile(config); file != "" {
 			inherited[constants.SNYK_INTERNAL_CONFIG_FILE_ENV] = file
 		}
@@ -437,6 +439,7 @@ func fillEnvironmentFromConfig(inputAsMap map[string]string, config configuratio
 	inputAsMap[constants.SNYK_INTERNAL_ORGID_ENV] = config.GetString(configuration.ORGANIZATION)
 	inputAsMap[constants.SNYK_INTERNAL_ERR_FILE] = config.GetString(configKeyErrFile)
 	inputAsMap[constants.SNYK_TEMP_PATH] = config.GetString(configuration.TEMP_DIR_PATH)
+	inputAsMap[constants.SNYK_INTERNAL_KEEP_SNYK_ENV] = constants.SNYK_INTERNAL_KEEP_SNYK_ENV_ENABLED
 
 	// The legacy CLI gets no configuration, so it is told the pinned file. The Go CLI that it starts for some commands
 	// selects the same profile from the name and the directory.

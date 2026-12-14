@@ -645,6 +645,15 @@ func (r *cliRun) tearDown(ctx context.Context, err error, errorList []error, sta
 	return exitCode
 }
 
+// keepSnykEnvForChildProcesses sets the gate that the Go extensions read through os.Environ, which is also what the
+// legacy CLI inherits unless a caller replaces the subprocess environment (see PrepareV1EnvironmentVariables).
+// A value from the user's environment is overwritten, so it can neither enable nor disable the gate.
+func keepSnykEnvForChildProcesses() {
+	if err := os.Setenv(constants.SNYK_INTERNAL_KEEP_SNYK_ENV, constants.SNYK_INTERNAL_KEEP_SNYK_ENV_ENABLED); err != nil {
+		panic(err)
+	}
+}
+
 func mainWithErrorCode(additionalExts []workflow.ExtensionInit) int {
 	_, exitCode := execute(additionalExts)
 	return exitCode
@@ -653,6 +662,7 @@ func mainWithErrorCode(additionalExts []workflow.ExtensionInit) int {
 // execute runs the CLI and returns what the run worked on together with the exit code.
 func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 	initDebugBuild()
+	keepSnykEnvForChildProcesses()
 
 	noopLogger := zerolog.New(io.Discard)
 	r := &cliRun{logger: &noopLogger, interactionId: instrumentation.AssembleUrnFromUUID(uuid.NewString())}
