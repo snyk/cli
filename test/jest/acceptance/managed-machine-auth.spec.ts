@@ -334,13 +334,33 @@ function exitCleanup(): void {
   if (provisioned) removeRoot();
 }
 
+// The runner's environment minus anything that configures Snyk, so no ambient token, API or service directory leaks
+// in, and no proxy, since the fake server is local. The rest has to pass through: the FIPS runners get their OpenSSL setup from it, and the binary panics at start
+// without it.
+function inheritedEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (
+      value === undefined ||
+      /^(snyk_|internal_|test_snyk|https?_proxy|all_proxy|no_proxy|node_use_env_proxy)/i.test(
+        key,
+      )
+    ) {
+      continue;
+    }
+    env[key] = value;
+  }
+  delete env.NODE_EXTRA_CA_CERTS;
+  return env;
+}
+
 async function startDaemon(): Promise<void> {
   daemonHome = fs.mkdtempSync(path.join(root, 'daemon-home-'));
   const logPath = path.join(root, `daemon-${Date.now()}.log`);
   const logFd = fs.openSync(logPath, 'a');
   const child = spawn(binary, ['signing-service', 'start'], {
     env: {
-      PATH: process.env.PATH ?? '',
+      ...inheritedEnv(),
       HOME: daemonHome,
       SNYK_DISABLE_ANALYTICS: '1',
       [SERVICE_DIR_VAR]: serviceDir,
@@ -390,7 +410,7 @@ async function runCli(
 ): Promise<CliRun> {
   const home = fs.mkdtempSync(path.join(root, 'home-'));
   const env: Record<string, string> = {
-    PATH: process.env.PATH ?? '',
+    ...inheritedEnv(),
     HOME: home,
     NODE_EXTRA_CA_CERTS: caPath,
     SNYK_API: fake.apiUrl,
