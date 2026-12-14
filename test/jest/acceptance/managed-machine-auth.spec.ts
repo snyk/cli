@@ -235,9 +235,9 @@ async function startFake(
     },
   );
 
-  await new Promise<void>((resolve) =>
-    server.listen(0, 'localhost', () => resolve()),
-  );
+  // Like extra-certs.spec.ts: no host, so the server accepts both IPv4 and IPv6 whatever `localhost` resolves to on
+  // the executor. Binding to the name `localhost` picks a single address, which fails where the CLI dials the other.
+  await new Promise<void>((resolve) => server.listen(0, () => resolve()));
   const { port } = server.address() as AddressInfo;
   return {
     apiUrl: `https://localhost:${port}`,
