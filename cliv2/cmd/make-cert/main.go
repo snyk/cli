@@ -13,6 +13,11 @@ import (
 
 func main() {
 	certName := os.Args[1]
+	// The output directory is optional and defaults to the current directory.
+	outDir := "."
+	if len(os.Args) > 2 {
+		outDir = os.Args[2]
+	}
 
 	debugLogger := log.Default()
 
@@ -41,9 +46,9 @@ func main() {
 	keyAndCert := keyPEMString + certPEMString
 
 	// write to file
-	certFilePath := path.Join(".", certName+".crt")
-	keyFilePath := path.Join(".", certName+".key")
-	joinedPemFilePath := path.Join(".", certName+".pem") // key and cert in one file - used by mitmproxy
+	certFilePath := path.Join(outDir, certName+".crt")
+	keyFilePath := path.Join(outDir, certName+".key")
+	joinedPemFilePath := path.Join(outDir, certName+".pem") // key and cert in one file - used by mitmproxy
 
 	_ = utils.WriteToFile(certFilePath, certPEMString)
 	_ = utils.WriteToFile(keyFilePath, keyPEMString)
