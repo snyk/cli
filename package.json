@@ -63,7 +63,7 @@
   "dependencies": {
     "@open-policy-agent/opa-wasm": "^1.6.0",
     "@sentry/node": "^7.120.4",
-    "@snyk/cli-interface": "git+https://github.com/snyk/snyk-cli-interface.git#596a6eaeb3a91894fa6fbd8c08627a776b8481a5",
+    "@snyk/cli-interface": "git+https://github.com/snyk/snyk-cli-interface.git#3547bc2351e9cd4088ea3dfbb83317772405017d",
     "@snyk/cloud-config-parser": "^1.14.5",
     "@snyk/code-client": "^4.26.2",
     "@snyk/dep-graph": "^2.16.3",
