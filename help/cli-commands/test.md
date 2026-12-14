@@ -528,9 +528,9 @@ The following options are not supported:
 
 ### `--swift-cleanup-build-dir=false`
 
-By default, Snyk resolves each Swift package into a temporary build folder and removes it after the scan, so the scan does not leave a `.build` folder in the package folder.
+By default, Snyk resolves each Swift package into a temporary build directory and removes it after the scan, so the scan does not leave a `.build` directory in the package directory.
 
-To turn this off, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` folder in each package folder, and Snyk does not remove it.
+To turn off the cleanup, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` directory in each package directory, and Snyk does not remove it.
 
 ## Options for scanning using `--unmanaged`
 
