@@ -1,7 +1,7 @@
 /**
  * Managed machine authentication, end to end.
  *
- * The built CLI runs against a fake token endpoint and API served over HTTPS on localhost. The signing daemon is
+ * The built CLI runs against a fake token endpoint and API served over HTTPS on the machine's first IPv4 address. The signing daemon is
  * started with the real `snyk signing-service start` command, as the current user. This spec creates a temporary
  * directory under /tmp, writes the service directory inside it, and passes that directory to the CLI and the daemon
  * through INTERNAL_MACHINE_CREDENTIAL_SERVICE_DIR. The test certificate comes from cliv2/cmd/make-cert. Nothing here
@@ -18,6 +18,11 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import type { AddressInfo } from 'net';
 import { getCliBinaryPath } from '../util/getCliBinaryPath';
 import { runCommand } from '../util/runCommand';
+import { getFirstIPv4Address } from '../../acceptance/fake-server';
+
+// A name other than localhost, so the legacy CLI's traffic goes through the CLI's internal proxy as well (localhost
+// bypasses it). It needs an IP SAN in the test certificate, which make-cert adds for IP names.
+const HOST = getFirstIPv4Address() || '127.0.0.1';
 
 jest.setTimeout(1000 * 60);
 
@@ -235,13 +240,12 @@ async function startFake(
     },
   );
 
-  // Like extra-certs.spec.ts: no host, so the server accepts both IPv4 and IPv6 whatever `localhost` resolves to on
-  // the executor. Binding to the name `localhost` picks a single address, which fails where the CLI dials the other.
+  // No host, so the server accepts every address, like extra-certs.spec.ts.
   await new Promise<void>((resolve) => server.listen(0, () => resolve()));
   const { port } = server.address() as AddressInfo;
   return {
-    apiUrl: `https://localhost:${port}`,
-    tokenUrl: `https://localhost:${port}/oauth2/token`,
+    apiUrl: `https://${HOST}:${port}`,
+    tokenUrl: `https://${HOST}:${port}/oauth2/token`,
     accessToken,
     pat,
     exchanges,
@@ -256,7 +260,7 @@ async function startFake(
   };
 }
 
-// Writes a certificate for localhost with the repo's make-cert helper, into root. It writes tls.crt and tls.key.
+// Writes a certificate for HOST with the repo's make-cert helper, into root. It writes tls.crt and tls.key.
 function makeTls(): { cert: string; key: string } {
   const result = spawnSync(
     'go',
@@ -264,7 +268,7 @@ function makeTls(): { cert: string; key: string } {
     {
       cwd: CLI_DIR,
       encoding: 'utf8',
-      env: { ...process.env, SNYK_DNS_NAMES: 'localhost' },
+      env: { ...process.env, SNYK_DNS_NAMES: HOST },
     },
   );
   if (result.status !== 0) {
