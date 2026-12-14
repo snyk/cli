@@ -9,8 +9,9 @@ import { isWindowsOperatingSystem, testIf } from '../../utils';
 jest.setTimeout(1000 * 60);
 
 /**
- * User journey: a snyk.json in the working directory, for example one committed to a repository, is never read. A user
- * who wants a configuration file other than the one in the configstore directory names it with SNYK_CONFIG_FILE.
+ * User journey: a snyk.json in the working directory, for example one committed to a repository, is read when the
+ * configstore directory has none, as it always was. A user who wants a configuration file other than the one in the
+ * configstore directory names it with SNYK_CONFIG_FILE.
  */
 describe('configuration file', () => {
   const pinnedToken = '33333333-3333-4333-8333-333333333333';
@@ -265,23 +266,97 @@ describe('configuration file', () => {
   });
 
   describe('snyk.json in the working directory', () => {
-    const ignoredFile = () => path.join(workingDir, 'snyk.json');
+    const workingDirFile = () => path.join(workingDir, 'snyk.json');
+    const defaultFile = () =>
+      path.join(home, '.config', 'configstore', 'snyk.json');
+
+    const writeDefaultFile = (content: Record<string, string>) => {
+      fs.mkdirSync(path.dirname(defaultFile()), { recursive: true });
+      fs.writeFileSync(defaultFile(), JSON.stringify(content));
+    };
 
     beforeEach(() => {
-      writeConfig(ignoredFile(), repositoryToken);
-      server.setStatusCode(401);
+      writeConfig(workingDirFile(), repositoryToken);
     });
 
-    it('fails a Go command with SNYK-CLI-0040 when it holds the only credentials', async () => {
+    it('is read when the default file does not exist', async () => {
+      const result = await whoami({ SNYK_API: endpoint });
+
+      expect(result.code).toEqual(0);
+      expect(tokensUsed()).toEqual([`token ${repositoryToken}`]);
+    });
+
+    it('supplies the endpoint when the default file does not exist', async () => {
+      const result = await whoami();
+
+      expect(result.code).toEqual(0);
+      expect(tokensUsed()).toEqual([`token ${repositoryToken}`]);
+    });
+
+    it('is not reported as ignored when it is read', async () => {
+      const result = await snyk('whoami --experimental -d', {
+        SNYK_API: endpoint,
+      });
+
+      expect(result.code).toEqual(0);
+      expect(result.stdout + result.stderr).not.toMatch(/ignored/i);
+      expect(result.stdout + result.stderr).not.toContain('SNYK-CLI-0040');
+    });
+
+    it('is read by a legacy command when the default file does not exist', async () => {
+      fs.writeFileSync(
+        path.join(workingDir, 'package.json'),
+        JSON.stringify({ name: 'project', version: '1.0.0' }),
+      );
+      server.setStatusCode(401);
+
+      const result = await snyk('monitor', { SNYK_API: endpoint });
+
+      expect(result.stdout).not.toContain('SNYK-CLI-0040');
+      expect(
+        server
+          .getRequests()
+          .map((request) => String(request.headers.authorization)),
+      ).toContain(`token ${repositoryToken}`);
+    });
+
+    it('loses to the default file', async () => {
+      writeDefaultFile({ api: pinnedToken, endpoint });
+
+      const result = await whoami();
+
+      expect(result.code).toEqual(0);
+      expect(tokensUsed()).toEqual([`token ${pinnedToken}`]);
+    });
+
+    it('is not read when SNYK_CONFIG_FILE names another file', async () => {
+      const pinnedFile = path.join(home, 'elsewhere', 'snyk.json');
+      fs.mkdirSync(path.dirname(pinnedFile));
+      writeConfig(pinnedFile, pinnedToken);
+
+      const result = await whoami({ SNYK_CONFIG_FILE: pinnedFile });
+
+      expect(result.code).toEqual(0);
+      expect(tokensUsed()).toEqual([`token ${pinnedToken}`]);
+    });
+
+    it('fails with SNYK-CLI-0040 when the default file shadows it and holds no credentials', async () => {
+      writeDefaultFile({ org: 'x' });
+      server.setStatusCode(401);
+
       const result = await whoami({ SNYK_API: endpoint });
 
       expect(result.code).toEqual(2);
       expect(result.stdout).toContain('SNYK-CLI-0040');
-      expect(result.stdout).toContainText(ignoredFile());
+      expect(result.stdout).toContainText(workingDirFile());
+      expect(result.stdout).not.toContainText('ignored for security reasons');
       expect(tokensUsed()).not.toContain(`token ${repositoryToken}`);
     });
 
-    it('lists SNYK-CLI-0040 in the --debug summary', async () => {
+    it('lists SNYK-CLI-0040 in the --debug summary when the default file shadows it', async () => {
+      writeDefaultFile({ org: 'x' });
+      server.setStatusCode(401);
+
       const result = await snyk('whoami --experimental -d', {
         SNYK_API: endpoint,
       });
@@ -292,38 +367,9 @@ describe('configuration file', () => {
       );
     });
 
-    it('fails with SNYK-CLI-0040 when the default file holds no credentials', async () => {
-      const defaultFile = path.join(
-        home,
-        '.config',
-        'configstore',
-        'snyk.json',
-      );
-      fs.mkdirSync(path.dirname(defaultFile), { recursive: true });
-      fs.writeFileSync(defaultFile, JSON.stringify({ org: 'x' }));
+    it('is not read when a profile is selected', async () => {
+      server.setStatusCode(401);
 
-      const result = await whoami({ SNYK_API: endpoint });
-
-      expect(result.code).toEqual(2);
-      expect(result.stdout).toContain('SNYK-CLI-0040');
-      expect(result.stdout).toContainText(ignoredFile());
-      expect(tokensUsed()).not.toContain(`token ${repositoryToken}`);
-    });
-
-    it('fails a legacy command with SNYK-CLI-0040 when it holds the only credentials', async () => {
-      fs.writeFileSync(
-        path.join(workingDir, 'package.json'),
-        JSON.stringify({ name: 'project', version: '1.0.0' }),
-      );
-
-      const result = await snyk('monitor', { SNYK_API: endpoint });
-
-      expect(result.code).toEqual(2);
-      expect(result.stdout).toContain('SNYK-CLI-0040');
-      expect(result.stdout).toContainText(ignoredFile());
-    });
-
-    it('is ignored without SNYK-CLI-0040 when a profile is selected', async () => {
       const result = await whoami({
         SNYK_API: endpoint,
         SNYK_CONFIG_PROFILE: 'work',
@@ -334,7 +380,9 @@ describe('configuration file', () => {
       expect(tokensUsed()).not.toContain(`token ${repositoryToken}`);
     });
 
-    it('is ignored without SNYK-CLI-0040 when credentials are set', async () => {
+    it('does not replace credentials that are set', async () => {
+      server.setStatusCode(401);
+
       const result = await whoami({ SNYK_API: endpoint, SNYK_TOKEN: envToken });
 
       expect(result.code).toEqual(2);
