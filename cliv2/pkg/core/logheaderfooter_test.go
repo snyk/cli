@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/snyk/error-catalog-golang-public/cli"
+	"github.com/snyk/go-application-framework/pkg/auth"
 	"github.com/snyk/go-application-framework/pkg/configuration"
 	"github.com/snyk/go-application-framework/pkg/configuration/profile"
 	"github.com/snyk/go-application-framework/pkg/runtimeinfo"
@@ -258,6 +259,7 @@ func Test_logHeaderAuthorizationInfo_showsCorrectTokenType(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			config := configuration.NewWithOpts()
+			require.NoError(t, auth.RegisterActiveCredential(config))
 			config.Set(configuration.AUTHENTICATION_TOKEN, tt.token)
 			engine := workflow.NewWorkFlowEngine(config)
 			engine.SetRuntimeInfo(runtimeinfo.New())
