@@ -61,6 +61,10 @@ func Test_configFileError(t *testing.T) {
 
 func Test_explainIgnoredConfigFile(t *testing.T) {
 	unauthorised := snyk.NewUnauthorisedError("")
+	const (
+		shadowedDetail = "%[1]s is not read because %[2]s exists and takes precedence, and it holds no credentials. Set SNYK_CONFIG_FILE to the absolute path of %[1]s, run `snyk auth`, or set SNYK_TOKEN."
+		noHomeDetail   = "%[1]s is not read because the home directory could not be determined. Set HOME (USERPROFILE on Windows) to an absolute path, set SNYK_CONFIG_FILE to the absolute path of %[1]s, run `snyk auth`, or set SNYK_TOKEN."
+	)
 
 	tests := []struct {
 		name          string
@@ -69,30 +73,37 @@ func Test_explainIgnoredConfigFile(t *testing.T) {
 		expiredOAuth  bool
 		noIgnoredFile bool
 		defaultFile   bool
+		noHome        bool
 		pinned        bool
 		cancelled     bool
 		wantExplained bool
+		wantDetail    string
 		wantRefreshes int32
 	}{
-		{name: "unauthorised", err: unauthorised, wantExplained: true},
-		{name: "unauthorised with a default file without credentials", err: unauthorised, defaultFile: true, wantExplained: true},
-		{name: "missing token", err: cli.NewAuthConfigError(""), wantExplained: true},
-		{name: "unauthorised among other errors", err: errors.Join(errors.New("exit status 2"), unauthorised), wantExplained: true},
-		{name: "unauthorised with a token", err: unauthorised, token: "a-token"},
+		{name: "unauthorised with a working directory file that is read", err: unauthorised},
+		{name: "unauthorised with a default file without credentials", err: unauthorised, defaultFile: true, wantExplained: true, wantDetail: shadowedDetail},
+		{name: "missing token", err: cli.NewAuthConfigError(""), defaultFile: true, wantExplained: true, wantDetail: shadowedDetail},
+		{name: "unauthorised among other errors", err: errors.Join(errors.New("exit status 2"), unauthorised), defaultFile: true, wantExplained: true, wantDetail: shadowedDetail},
+		{name: "unauthorised without a home directory", err: unauthorised, noHome: true, wantExplained: true, wantDetail: noHomeDetail},
+		{name: "unauthorised with a token", err: unauthorised, defaultFile: true, token: "a-token"},
 		// the token refresh re-reads the default file, and fails before any request without one
 		{name: "unauthorised with a token that cannot be refreshed", err: unauthorised, expiredOAuth: true, defaultFile: true, wantRefreshes: 1},
 		{name: "unauthorised with an expired token without an ignored file", err: unauthorised, expiredOAuth: true, defaultFile: true, noIgnoredFile: true},
 		{name: "unauthorised with an expired token after the teardown timed out", err: unauthorised, expiredOAuth: true, defaultFile: true, cancelled: true},
-		{name: "unauthorised without an ignored file", err: unauthorised, noIgnoredFile: true},
-		{name: "unauthorised with SNYK_CONFIG_FILE", err: unauthorised, pinned: true},
-		{name: "another error", err: errors.New("something else failed")},
+		{name: "unauthorised without an ignored file", err: unauthorised, defaultFile: true, noIgnoredFile: true},
+		{name: "unauthorised with SNYK_CONFIG_FILE", err: unauthorised, defaultFile: true, pinned: true},
+		{name: "another error", err: errors.New("something else failed"), defaultFile: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
 			t.Setenv("HOME", home)
+			defaultFile := filepath.Join(home, ".config", "configstore", "snyk.json")
+			if tc.noHome {
+				t.Setenv("HOME", "")
+				t.Setenv("USERPROFILE", "")
+			}
 			if tc.defaultFile {
-				defaultFile := filepath.Join(home, ".config", "configstore", "snyk.json")
 				require.NoError(t, os.MkdirAll(filepath.Dir(defaultFile), 0o700))
 				require.NoError(t, os.WriteFile(defaultFile, []byte(`{"org":"x"}`), 0o600))
 			}
@@ -136,14 +147,18 @@ func Test_explainIgnoredConfigFile(t *testing.T) {
 				return
 			}
 			catalogErr := requireCatalogError(t, err, cli.NewConfigFileInWorkingDirectoryIgnoredError("").ErrorCode)
-			assert.Equal(t, ignoredFile+" is ignored for security reasons. Set SNYK_CONFIG_FILE to its absolute path, run `snyk auth`, or set SNYK_TOKEN.", catalogErr.Detail)
+			assert.Equal(t, fmt.Sprintf(tc.wantDetail, ignoredFile, defaultFile), catalogErr.Detail)
 			assert.Equal(t, tc.err, catalogErr.Cause)
 		})
 	}
 }
 
 func Test_explainIgnoredConfigFile_keepsTheExitCode(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	defaultFile := filepath.Join(home, ".config", "configstore", "snyk.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(defaultFile), 0o700))
+	require.NoError(t, os.WriteFile(defaultFile, []byte(`{"org":"x"}`), 0o600))
 	t.Chdir(t.TempDir())
 	require.NoError(t, os.WriteFile("snyk.json", []byte(`{"api":"ignored-token"}`), 0o600))
 	err := createErrorWithExitCode(constants.SNYK_EXIT_CODE_EX_NOPERM, snyk.NewUnauthorisedError(""))

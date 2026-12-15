@@ -63,7 +63,7 @@
   "dependencies": {
     "@open-policy-agent/opa-wasm": "^1.6.0",
     "@sentry/node": "^7.120.4",
-    "@snyk/cli-interface": "2.17.0",
+    "@snyk/cli-interface": "git+https://github.com/snyk/snyk-cli-interface.git#3547bc2351e9cd4088ea3dfbb83317772405017d",
     "@snyk/cloud-config-parser": "^1.14.5",
     "@snyk/code-client": "^4.26.2",
     "@snyk/dep-graph": "^2.16.3",
@@ -189,6 +189,7 @@
     "webpack-merge": "^5.8.0"
   },
   "overrides": {
+    "@snyk/cli-interface": "$@snyk/cli-interface",
     "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
     "cross-spawn@>=6.0.0 <6.0.10": "$cross-spawn",
     "minimatch@^3.1.2": "3.1.3",

@@ -1444,3 +1444,15 @@ func Test_NetworkRequestRetryAllowedPaths_Integration(t *testing.T) {
 	assert.Contains(t, paths, "verify/token")
 	assert.Contains(t, paths, "feature_flags/evaluation")
 }
+
+func Test_keepSnykEnvForChildProcesses_overridesTheUsersValue(t *testing.T) {
+	for _, userValue := range []string{"", "0", "true"} {
+		t.Run("user value "+userValue, func(t *testing.T) {
+			t.Setenv(constants.SNYK_INTERNAL_KEEP_SNYK_ENV, userValue)
+
+			keepSnykEnvForChildProcesses()
+
+			assert.Equal(t, "1", os.Getenv(constants.SNYK_INTERNAL_KEEP_SNYK_ENV))
+		})
+	}
+}

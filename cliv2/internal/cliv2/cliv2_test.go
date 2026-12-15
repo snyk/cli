@@ -132,6 +132,7 @@ func Test_PrepareV1EnvironmentVariables_Fill_and_Filter(t *testing.T) {
 		"HTTPS_PROXY=proxy",
 		"NODE_EXTRA_CA_CERTS=cacertlocation",
 		"SNYK_SYSTEM_NO_PROXY=noProxy",
+		"SNYK_INTERNAL_KEEP_SNYK_ENV=1",
 		"SNYK_ERR_FILE=",
 		"SNYK_SYSTEM_HTTP_PROXY=httpProxy",
 		"SNYK_SYSTEM_HTTPS_PROXY=httpsProxy",
@@ -177,6 +178,7 @@ func Test_PrepareV1EnvironmentVariables_DontOverrideExistingIntegration(t *testi
 		"SNYK_SYSTEM_HTTP_PROXY=",
 		"SNYK_SYSTEM_HTTPS_PROXY=",
 		"SNYK_SYSTEM_OPENSSL_CONF=",
+		"SNYK_INTERNAL_KEEP_SNYK_ENV=1",
 		"SNYK_ERR_FILE=",
 		"SNYK_INTERNAL_ORGID=" + orgid,
 		"SNYK_CFG_ORG=" + orgid,
@@ -216,6 +218,7 @@ func Test_PrepareV1EnvironmentVariables_OverrideProxyAndCerts(t *testing.T) {
 		"NODE_EXTRA_CA_CERTS=cacertlocation",
 		"SNYK_SYSTEM_NO_PROXY=312123",
 		"SNYK_SYSTEM_HTTP_PROXY=exists",
+		"SNYK_INTERNAL_KEEP_SNYK_ENV=1",
 		"SNYK_ERR_FILE=",
 		"SNYK_SYSTEM_HTTPS_PROXY=already",
 		"SNYK_SYSTEM_OPENSSL_CONF=",
@@ -547,12 +550,13 @@ func Test_PrepareV1EnvironmentVariables_theProfileFileComesFromTheProfile(t *tes
 
 	t.Run("the default profile with a partial integration environment", func(t *testing.T) {
 		kept := []string{constants.SNYK_INTEGRATION_NAME_ENV + "=partial", "KEEP_ME=1"}
+		keepSnykEnv := constants.SNYK_INTERNAL_KEEP_SNYK_ENV + "=1"
 
 		actual, err := cliv2.PrepareV1EnvironmentVariables(append(kept, inherited...), "foo", "bar", "proxy", "cacertlocation", configuration.NewWithOpts(), []string{})
 
 		var warning cliv2.EnvironmentWarning
 		require.ErrorAs(t, err, &warning)
-		assert.ElementsMatch(t, kept, actual)
+		assert.ElementsMatch(t, append(kept, keepSnykEnv), actual)
 
 		file := filepath.Join(t.TempDir(), "snyk.json")
 		pinned := configuration.NewWithOpts(configuration.WithPinnedFile(file))
@@ -560,7 +564,7 @@ func Test_PrepareV1EnvironmentVariables_theProfileFileComesFromTheProfile(t *tes
 		actual, err = cliv2.PrepareV1EnvironmentVariables(append(kept, inherited...), "foo", "bar", "proxy", "cacertlocation", pinned, []string{})
 
 		require.ErrorAs(t, err, &warning)
-		assert.ElementsMatch(t, append(kept, constants.SNYK_INTERNAL_CONFIG_FILE_ENV+"="+file), actual)
+		assert.ElementsMatch(t, append(kept, keepSnykEnv, constants.SNYK_INTERNAL_CONFIG_FILE_ENV+"="+file), actual)
 	})
 }
 
@@ -573,7 +577,7 @@ func Test_PrepareV1EnvironmentVariables_Fail_DontOverrideExisting(t *testing.T) 
 	config.Set(configuration.API_URL, testapi)
 
 	input := []string{"something=1", "in=2", "here=3", "SNYK_INTEGRATION_NAME=exists"}
-	expected := input
+	expected := append([]string{"SNYK_INTERNAL_KEEP_SNYK_ENV=1"}, input...)
 
 	actual, err := cliv2.PrepareV1EnvironmentVariables(input, "foo", "bar", "unused", "unused", config, []string{})
 
@@ -1093,4 +1097,42 @@ func Test_CommandVersion(t *testing.T) {
 	var out strings.Builder
 	require.NoError(t, cliv2.CommandVersion([]string{"--version"}, &out))
 	assert.Equal(t, cliv2.GetFullVersion()+"\n", out.String())
+}
+
+func Test_PrepareV1EnvironmentVariables_keepsSnykEnvForBuildTools(t *testing.T) {
+	config := configuration.NewWithOpts(configuration.WithAutomaticEnv())
+	keep := constants.SNYK_INTERNAL_KEEP_SNYK_ENV + "=1"
+
+	for _, userValue := range []string{"0", "", "true"} {
+		t.Run("overrides the user value "+userValue, func(t *testing.T) {
+			input := []string{"SNYK_TOKEN=abc", constants.SNYK_INTERNAL_KEEP_SNYK_ENV + "=" + userValue}
+
+			actual, err := cliv2.PrepareV1EnvironmentVariables(input, "foo", "bar", "proxy", "cacert", config, []string{})
+
+			require.NoError(t, err)
+			assert.Contains(t, actual, keep)
+			assert.Contains(t, actual, "SNYK_TOKEN=abc")
+			assert.Equal(t, 1, countPrefix(actual, constants.SNYK_INTERNAL_KEEP_SNYK_ENV+"="))
+		})
+	}
+
+	t.Run("is also set when the environment has a warning", func(t *testing.T) {
+		input := []string{constants.SNYK_INTERNAL_KEEP_SNYK_ENV + "=0", "SNYK_INTEGRATION_NAME=exists"}
+
+		actual, err := cliv2.PrepareV1EnvironmentVariables(input, "foo", "bar", "proxy", "cacert", config, []string{})
+
+		assert.Error(t, err)
+		assert.Contains(t, actual, keep)
+		assert.Equal(t, 1, countPrefix(actual, constants.SNYK_INTERNAL_KEEP_SNYK_ENV+"="))
+	})
+}
+
+func countPrefix(values []string, prefix string) int {
+	count := 0
+	for _, v := range values {
+		if strings.HasPrefix(v, prefix) {
+			count++
+		}
+	}
+	return count
 }
