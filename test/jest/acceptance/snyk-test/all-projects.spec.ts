@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, symlinkSync } from 'fs';
+import { mkdtempSync, rmSync, symlinkSync } from 'fs';
 import { mkdir, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
@@ -576,12 +576,12 @@ describe('snyk test --all-projects (mocked server only)', () => {
   const describeWithSymlinks = symlinksSupported ? describe : describe.skip;
 
   describeWithSymlinks('symbolic links', () => {
-    test('`test --all-projects` does not scan a project reached through a symbolic link', async () => {
+    test('`test --all-projects` scans a project reached through a symbolic link', async () => {
       const project = await createProjectFromWorkspace('ruby-app');
-      const outsideProject = await createProjectFromWorkspace('ruby-app');
+      const linkedProject = await createProjectFromWorkspace('ruby-app');
       symlinkSync(
-        outsideProject.path(),
-        project.path('linked-outside-project'),
+        linkedProject.path(),
+        project.path('linked-project'),
         'junction',
       );
       server.setCustomResponse(
@@ -593,29 +593,30 @@ describe('snyk test --all-projects (mocked server only)', () => {
         env,
       });
 
-      expect(stdout).toMatch('Target file:       Gemfile.lock');
-      expect(stdout).not.toMatch('linked-outside-project');
-      expect(stdout.match(/Target file:/g)).toHaveLength(1);
+      expect(stdout).toMatch('linked-project');
+      expect(stdout.match(/Target file:/g)).toHaveLength(2);
 
-      await outsideProject.remove();
+      await linkedProject.remove();
       await project.remove();
     });
 
-    test('`test --all-projects` fails when the scan root is a symbolic link', async () => {
+    test('`test --all-projects` scans a project when the scan root is a symbolic link', async () => {
       const project = await createProjectFromWorkspace('ruby-app');
       const linkedRoot = join(dirname(project.path()), 'linked-root');
       symlinkSync(project.path(), linkedRoot, 'junction');
+      server.setCustomResponse(
+        await project.readJSON('test-graph-result.json'),
+      );
 
       const { code, stdout } = await runSnykCLI(
-        `test ${linkedRoot} --all-projects --json`,
+        `test ${linkedRoot} --all-projects`,
         { cwd: dirname(project.path()), env },
       );
 
-      expect(code).not.toEqual(0);
-      expect(JSON.parse(stdout).error).toMatch(
-        `${linkedRoot} is a symbolic link. Snyk does not follow symbolic links; pass the real path instead: ${realpathSync.native(project.path())}`,
-      );
+      expect(stdout).toMatch('Target file:       Gemfile.lock');
+      expect(code).toEqual(1);
 
+      rmSync(linkedRoot, { force: true });
       await project.remove();
     });
   });
