@@ -107,7 +107,6 @@ func Test_explainIgnoredConfigFile(t *testing.T) {
 				configFile = filepath.Join(t.TempDir(), "snyk.json")
 			}
 			config := configuration.NewWithOpts(configFileOption(configFile))
-			require.NoError(t, auth.RegisterActiveCredential(config))
 			if tc.token != "" {
 				config.Set(configuration.AUTHENTICATION_TOKEN, tc.token)
 			}
