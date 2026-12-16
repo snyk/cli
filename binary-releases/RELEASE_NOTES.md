@@ -4,7 +4,7 @@ The Snyk CLI is being deployed to different deployment channels, users can selec
 
 ### News
 
-* The Linux CLI binaries built for glibc now require glibc 2.34 or newer.`SNYK-0010`. The Alpine (`snyk-alpine`) and static (`snyk-linux-static`) binaries are not affected. ([2f2cbdd](https://github.com/snyk/snyk/commit/2f2cbddd94038f10a623b6a3944a6c8ea60d11be))
+* The Linux CLI binaries built for glibc now require glibc 2.34 or newer. `SNYK-0010`. The Alpine (`snyk-alpine`) and static (`snyk-linux-static`) binaries are not affected. ([2f2cbdd](https://github.com/snyk/snyk/commit/2f2cbddd94038f10a623b6a3944a6c8ea60d11be))
 
 ### Features
 
@@ -19,6 +19,7 @@ The Snyk CLI is being deployed to different deployment channels, users can selec
 * **test, monitor**: .NET 11 projects are now supported. Scans also no longer report package versions that don't exist for packages such as `NETStandard.Library` when the .NET 11 SDK is the newest SDK installed. ([ccec400](https://github.com/snyk/snyk/commit/ccec400386d2b13cdb87333b947002e422807376))
 * **secrets**: `snyk secrets test` no longer scans media files, archives, binaries, lockfiles, vendor folders, `.betterleaksignore` files or macOS `_CodeSignature` folders. ([ddf9113](https://github.com/snyk/snyk/commit/ddf9113e925edceb1be4b04b5aed8df721cec50e), [861c3d2](https://github.com/snyk/snyk/commit/861c3d250f82c109042fa0e90f9eb3fa763234b1))
 * **general**: Debug output (`-d`) no longer masks ordinary words in arguments and environment variables. Secrets are still redacted. ([aa382b5](https://github.com/snyk/snyk/commit/aa382b5f2c0b9a6df4a79cabb003e35f28bafa68))
+* **test**: `--fail-on=patchable` is deprecated because Snyk no longer publishes patches. `snyk test` now prints a warning when you use it. Use `--fail-on=all` instead. ([ff35a9a](https://github.com/snyk/snyk/commit/ff35a9a26ec6057f880c5baa4f30b8e968d7cea9))
 
 ### Bug Fixes
 
