@@ -36,6 +36,7 @@ import (
 	"github.com/snyk/go-application-framework/pkg/logging"
 	"github.com/snyk/go-application-framework/pkg/mocks"
 	"github.com/snyk/go-application-framework/pkg/networking"
+	"github.com/snyk/go-application-framework/pkg/ui"
 	"github.com/snyk/go-application-framework/pkg/utils/ufm"
 	"github.com/snyk/go-application-framework/pkg/workflow"
 	"github.com/spf13/cobra"
@@ -1443,4 +1444,190 @@ func Test_NetworkRequestRetryAllowedPaths_Integration(t *testing.T) {
 	assert.Contains(t, paths, "test-dep-graph")
 	assert.Contains(t, paths, "verify/token")
 	assert.Contains(t, paths, "feature_flags/evaluation")
+}
+
+func Test_handleRetryNotification(t *testing.T) {
+	logger := zerolog.New(io.Discard)
+	retryErr := snyk_errors.Error{
+		Title:     "Too many requests",
+		ErrorCode: "SNYK-0001",
+		Level:     "warn",
+	}
+
+	t.Run("console UI redirects warning to stderr without mutating attached UI", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		var origUI ui.UserInterface
+		var stderr string
+		stdout := captureFile(t, &os.Stdout, func() {
+			stderr = captureFile(t, &os.Stderr, func() {
+				origUI = ui.DefaultUi()
+				engine.SetUserInterface(origUI)
+				handleRetryNotification(engine, &logger, retryErr)
+			})
+		})
+
+		assert.Contains(t, stderr, "SNYK-0001")
+		assert.Empty(t, stdout)
+		assert.Same(t, origUI, engine.GetUserInterface())
+	})
+
+	t.Run("custom non-console UI receives OutputError directly", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		mockUI := mocks.NewMockUserInterface(gomock.NewController(t))
+		mockUI.EXPECT().OutputError(retryErr).Return(nil).Times(1)
+		engine.SetUserInterface(mockUI)
+
+		stderr := captureFile(t, &os.Stderr, func() {
+			handleRetryNotification(engine, &logger, retryErr)
+		})
+
+		assert.Empty(t, stderr)
+	})
+
+	t.Run("nil UI does not panic or write to stderr", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		engine.SetUserInterface(nil)
+
+		stderr := captureFile(t, &os.Stderr, func() {
+			assert.NotPanics(t, func() {
+				handleRetryNotification(engine, &logger, retryErr)
+			})
+		})
+
+		assert.Empty(t, stderr)
+	})
+}
+
+func Test_execute_retryWarningWritesToStderr(t *testing.T) {
+	cases := []struct {
+		name       string
+		args       []string
+		expectJSON bool
+	}{
+		{
+			name: "main workflow plain",
+			args: []string{"snyk", "retry-probe"},
+		},
+		{
+			name:       "main workflow --json",
+			args:       []string{"snyk", "retry-probe", "--json"},
+			expectJSON: true,
+		},
+		{
+			name:       "legacy CLI fallback --json",
+			args:       []string{"snyk", "unknown-retry-probe", "--json"},
+			expectJSON: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var probeAttempts atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				if req.URL.Path != "/probe" {
+					w.WriteHeader(http.StatusOK)
+					return
+				}
+				if probeAttempts.Add(1) == 1 {
+					w.Header().Set("Content-Type", "application/vnd.api+json")
+					w.WriteHeader(http.StatusTooManyRequests)
+					_, _ = io.WriteString(w, `{"jsonapi":{"version":"1.0"},"errors":[{"status":"429","code":"SNYK-0001"}]}`)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				_, _ = io.WriteString(w, `{"ok":true}`)
+			}))
+			t.Cleanup(server.Close)
+
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
+			t.Setenv("LOCALAPPDATA", home)
+			t.Setenv("APPDATA", home)
+			t.Setenv("ProgramData", home)
+			t.Setenv("XDG_CONFIG_HOME", home)
+			t.Setenv("SNYK_CACHE_PATH", t.TempDir())
+			t.Setenv("SNYK_CONFIG_FILE", "")
+			t.Setenv("SNYK_CONFIG_PROFILE", "")
+			t.Setenv("SNYK_TIMEOUT_SECS", "")
+			t.Setenv("SNYK_OAUTH_TOKEN", "")
+			t.Setenv("INTERNAL_OAUTH_TOKEN_STORAGE", "")
+			t.Setenv("SNYK_API", server.URL)
+			t.Setenv("SNYK_TOKEN", "test-token")
+			t.Setenv("SNYK_CFG_ORG", testOrgID)
+			t.Setenv("SNYK_DISABLE_ANALYTICS", "1")
+			t.Setenv("INTERNAL_NETWORK_REQUEST_RETRY_AFTER_SECONDS", "1")
+
+			oldArgs := append([]string{}, os.Args...)
+			os.Args = tc.args
+			defer func() { os.Args = oldArgs }()
+
+			probeID := workflow.NewWorkflowIdentifier("retry-probe")
+			fetchProbe := func(invocation workflow.InvocationContext) ([]byte, error) {
+				resp, err := invocation.GetNetworkAccess().GetHttpClient().Get(server.URL + "/probe")
+				if err != nil {
+					return nil, err
+				}
+				defer func() { _ = resp.Body.Close() }()
+				body, err := io.ReadAll(resp.Body)
+				if err != nil {
+					return nil, err
+				}
+				if resp.StatusCode != http.StatusOK {
+					return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
+				}
+				return body, nil
+			}
+
+			extension := func(engine workflow.Engine) error {
+				opts := workflow.ConfigurationOptionsFromFlagset(pflag.NewFlagSet("retry-probe", pflag.ContinueOnError))
+				if _, err := engine.Register(probeID, opts, func(invocation workflow.InvocationContext, _ []workflow.Data) ([]workflow.Data, error) {
+					body, err := fetchProbe(invocation)
+					if err != nil {
+						return nil, err
+					}
+					contentType := "text/plain"
+					if invocation.GetConfiguration().GetBool(output_workflow.OUTPUT_CONFIG_KEY_JSON) {
+						contentType = "application/json"
+					}
+					return []workflow.Data{workflow.NewData(workflow.NewTypeIdentifier(probeID, "result"), contentType, body)}, nil
+				}); err != nil {
+					return err
+				}
+
+				legacyOpts := workflow.ConfigurationOptionsFromFlagset(pflag.NewFlagSet("legacycli", pflag.ContinueOnError))
+				_, err := engine.Register(basic_workflows.WORKFLOWID_LEGACY_CLI, legacyOpts, func(invocation workflow.InvocationContext, _ []workflow.Data) ([]workflow.Data, error) {
+					body, err := fetchProbe(invocation)
+					if err != nil {
+						return nil, err
+					}
+					_, err = fmt.Fprintln(os.Stdout, string(body))
+					return nil, err
+				})
+				return err
+			}
+
+			var exitCode int
+			var stderr string
+			stdout := captureFile(t, &os.Stdout, func() {
+				stderr = captureFile(t, &os.Stderr, func() {
+					_, exitCode = execute([]workflow.ExtensionInit{extension})
+				})
+			})
+
+			assert.Equal(t, 0, exitCode)
+			assert.Equal(t, int32(2), probeAttempts.Load())
+			assert.Equal(t, 1, strings.Count(stderr, "SNYK-0001"))
+			assert.NotContains(t, stdout, "SNYK-0001")
+
+			if tc.expectJSON {
+				var parsed map[string]bool
+				require.NoError(t, json.Unmarshal([]byte(stdout), &parsed), "stdout must be valid JSON, got: %q", stdout)
+				assert.Equal(t, map[string]bool{"ok": true}, parsed)
+			} else {
+				assert.Equal(t, `{"ok":true}`, strings.TrimSpace(stdout))
+			}
+		})
+	}
 }

@@ -556,6 +556,9 @@ func (r *cliRun) displayError(ctx context.Context, err error, userInterface ui.U
 
 func handleRetryNotification(engine workflow.Engine, logger *zerolog.Logger, err error) {
 	if userInterface := engine.GetUserInterface(); userInterface != nil {
+		if _, isConsole := userInterface.(*consoleui.ConsoleUi); isConsole {
+			userInterface = consoleui.New(consoleui.WithErrorOutput(os.Stderr))
+		}
 		if outputErr := userInterface.OutputError(err); outputErr != nil {
 			logger.Warn().Err(outputErr).Msg("failed to show rate-limit retry warning")
 		}
