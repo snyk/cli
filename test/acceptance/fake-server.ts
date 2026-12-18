@@ -950,6 +950,38 @@ export const fakeServer = (basePath: string, snykToken: string): FakeServer => {
     },
   );
 
+  // Consistent ignores, created by `snyk ignore create`. Answers 201 with the
+  // created policy, which echoes the action and the conditions of the request.
+  // Registered with and without the /api prefix, since the REST base URL
+  // follows the API base path the server was created with.
+  app.post(
+    [`/rest/orgs/:orgId/policies`, `/api/rest/orgs/:orgId/policies`],
+    (req, res) => {
+      const policyId = 'aaaaaaaa-bbbb-cccc-dddd-000000000003';
+      const attributes = req.body?.data?.attributes ?? {};
+      const now = new Date().toISOString();
+      res.status(201);
+      res.setHeader('Content-Type', 'application/vnd.api+json');
+      res.send({
+        jsonapi: { version: '1.0' },
+        data: {
+          id: policyId,
+          type: 'policy',
+          attributes: {
+            name: attributes.name ?? '',
+            action_type: attributes.action_type,
+            action: attributes.action,
+            conditions_group: attributes.conditions_group,
+            review: 'not-required',
+            created_at: now,
+            updated_at: now,
+          },
+        },
+        links: { self: `/orgs/${req.params.orgId}/policies/${policyId}` },
+      });
+    },
+  );
+
   // Unified Test API endpoints for uv acceptance tests
   const testJobId = 'aaaaaaaa-bbbb-cccc-dddd-000000000001';
   const testId = 'aaaaaaaa-bbbb-cccc-dddd-000000000002';
