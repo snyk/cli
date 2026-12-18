@@ -223,7 +223,7 @@ require (
 	github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf // indirect
 	github.com/snyk/cli-extension-dep-graph/v2 v2.26.5 // indirect
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d // indirect
-	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801 // indirect
+	github.com/snyk/cli-extension-iac-rules v0.0.0-20261218124658-00b89a83b1b8 // indirect
 	github.com/snyk/cli-extension-os-flows v0.0.0-20261209142206-520b17e03026 // indirect
 	github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 // indirect
 	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 // indirect
@@ -232,9 +232,9 @@ require (
 	github.com/snyk/dep-graph/go v0.0.0-20260127160647-c836da762c62 // indirect
 	github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912 // indirect
 	github.com/snyk/farcaster v0.1.1-0.20261105195107-095e254b5ed9 // indirect
-	github.com/snyk/go-application-framework v0.66.3 //indirect
+	github.com/snyk/go-application-framework v0.67.0 //indirect
 	github.com/snyk/go-httpauth v0.0.0-20261007154458-c110eb9b820f // indirect
-	github.com/snyk/policy-engine v1.1.8 // indirect
+	github.com/snyk/policy-engine v1.1.9 // indirect
 	github.com/snyk/snyk-iac-capture v0.6.5 // indirect
 	github.com/snyk/snyk-ls v0.0.0-20261111124117-59ad931080c0 // indirect
 	github.com/snyk/studio-mcp v1.15.5 // indirect
@@ -343,3 +343,5 @@ replace github.com/snyk/cli/cliv2 => ../cliv2
 // replace github.com/snyk/cli-extension-cos => ../../cli-extension-cos
 
 // replace github.com/snyk/rift-cli-extension => ../../rift-cli-extension
+
+// replace github.com/snyk/cli-extension-iac-rules => ../../cli-extension-iac-rules
