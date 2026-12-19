@@ -463,7 +463,7 @@ For complete information about the command see [`--package-manager=<PACKAGE_MANA
 
 By default, Snyk resolves each Swift package into a temporary build folder and removes it after the scan, so the scan does not leave a `.build` folder in the package folder.
 
-To turn this off, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` folder in each package folder, and Snyk does not remove it.
+To turn this off, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` folder in each package folder, and Snyk does not remove it. This option also removes the Swift output that Snyk adds to the error message when a scan fails.
 
 ## Options for scanning using `--unmanaged`
 
