@@ -1,4 +1,4 @@
-FROM alpine:3.23
+FROM alpine:3.25.0
 
 # Create the directory structure that JVM uses
 RUN mkdir -p /opt/java/openjdk
