@@ -222,6 +222,18 @@ async function monitorOneScanResult(
   }
 }
 
+function extractPluginWarnings(scanResult: ScanResult): string[] {
+  if (!scanResult?.facts) {
+    return [];
+  }
+
+  const pluginWarningsFact = scanResult.facts.find(
+    (fact) => fact.type === 'pluginWarnings',
+  );
+
+  return pluginWarningsFact?.data?.parameterChecks || [];
+}
+
 export async function getFormattedMonitorOutput(
   results: Array<GoodResult | BadResult>,
   monitorResults: EcosystemMonitorResult[],
@@ -229,6 +241,14 @@ export async function getFormattedMonitorOutput(
   options: Options,
 ): Promise<string> {
   for (const monitorResult of monitorResults) {
+    const pluginWarnings = extractPluginWarnings(monitorResult.scanResult);
+
+    if (!options.json && pluginWarnings.length > 0) {
+      for (const warning of pluginWarnings) {
+        console.warn(chalk.yellow(warning));
+      }
+    }
+
     let monOutput = '';
     if (monitorResult.ok) {
       monOutput = formatMonitorOutput(
@@ -259,6 +279,7 @@ export async function getFormattedMonitorOutput(
       projectName: options.disableContainerMonitorProjectNameFix
         ? monitorResult.id
         : monitorResult.projectName,
+      pluginWarnings: pluginWarnings.length > 0 ? pluginWarnings : undefined,
     });
   }
   for (const monitorError of errors) {
