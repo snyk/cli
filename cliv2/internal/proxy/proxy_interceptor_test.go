@@ -40,7 +40,9 @@ func Test_proxy_interceptorUrlAndAuthInjection(t *testing.T) {
 		{name: "api host with explicit default port", requestUrl: "https://api.snyk.io:443/v1/foo", expectedAuth: "token"},
 		{name: "additional url without port matches default port", requestUrl: "https://extra.example.test/api/x", additionalUrls: []string{"https://extra.example.test/api"}, expectedAuth: "token"},
 		{name: "additional url with explicit port matches", requestUrl: "https://extra.example.test:8443/api/x", additionalUrls: []string{"https://extra.example.test:8443/api"}, expectedAuth: "token"},
-		{name: "additional url with explicit default port does not match a port-less request", requestUrl: "https://extra.example.test/api/x", additionalUrls: []string{"https://extra.example.test:443/api"}, expectedAuth: ""},
+		{name: "additional url with port 443 matches a port-less https request, whose effective port is 443", requestUrl: "https://extra.example.test/api/x", additionalUrls: []string{"https://extra.example.test:443/api"}, expectedAuth: "token"},
+		{name: "additional url with port 443 does not match a port-less http request, whose effective port is 80", requestUrl: "http://extra.example.test/api/x", additionalUrls: []string{"http://extra.example.test:443/api"}, expectedAuth: ""},
+		{name: "additional url with a non-default port does not match a port-less request", requestUrl: "https://extra.example.test/api/x", additionalUrls: []string{"https://extra.example.test:8443/api"}, expectedAuth: ""},
 		{name: "unrelated host gets no auth", requestUrl: "https://other.example.test/x", expectedAuth: ""},
 	}
 

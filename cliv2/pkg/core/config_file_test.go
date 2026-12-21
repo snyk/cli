@@ -107,6 +107,7 @@ func Test_explainIgnoredConfigFile(t *testing.T) {
 				configFile = filepath.Join(t.TempDir(), "snyk.json")
 			}
 			config := configuration.NewWithOpts(configFileOption(configFile))
+			config.Set(configuration.API_URL, "https://api.snyk.io")
 			if tc.token != "" {
 				config.Set(configuration.AUTHENTICATION_TOKEN, tc.token)
 			}
