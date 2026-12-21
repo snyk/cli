@@ -13,9 +13,9 @@ The `snyk iac describe` command detects unmanaged infrastructure resources. It c
 - Resources in your Terraform state files are **managed resources**.
 - Resources that exist but are not in your Terraform state file are **unmanaged resources**.
 
-For detailed information and examples, see [IaC describe command examples](https://docs.snyk.io/scan-with-snyk/snyk-iac/detect-drift-and-manually-created-resources/iac-describe-command-examples)
+For detailed information and examples, see [IaC describe command examples](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-iac/detect-manually-created-resources/iac-describe-command-examples)
 
-For a list of related commands see the snyk [iac help](iac.md); `iac --help`
+For a list of related commands see the snyk iac help; `iac --help`
 
 ## Exit codes
 
@@ -27,11 +27,11 @@ Possible exit codes and their meaning:
 
 ## Configure the Snyk CLI
 
-You can use environment variables and set variables for connecting with the Snyk API; see [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli)
+You can use environment variables and set variables for connecting with the Snyk API; see [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli)
 
 ## Configure the Terraform provider
 
-You can set environment variables to configure the Terraform provider used by the `describe` command; see [Configure cloud providers](https://docs.snyk.io/scan-using-snyk/scan-infrastructure/iac+-code-to-cloud-capabilities/detect-drift-and-manually-created-resources/configure-cloud-providers)
+You can set environment variables to configure the Terraform provider used by the `describe` command; see [Configure cloud providers](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-iac)
 
 ## Debug
 
@@ -45,13 +45,13 @@ Specify the `<ORG_ID>` to run Snyk commands tied to a specific Snyk Organization
 
 Note that you can also use `--org=<orgslugname>`. The `ORG_ID` works in both the CLI and the API. The Organization slug name works in the CLI, but not in the API.
 
-For more information, see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
+For more information, see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
 
 ### `--from=<STATE>[,<STATE>...]`
 
 Specify multiple Terraform state files to be read. Glob patterns are supported.
 
-For more information, including a list of supported IaC sources and how to use them, see [IAC Sources usage](https://docs.snyk.io/scan-with-snyk/snyk-iac/detect-drift-and-manually-created-resources/iac-sources-usage)
+For more information, including a list of supported IaC sources and how to use them, see [IAC Sources usage](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-iac/detect-manually-created-resources/iac-sources-usage)
 
 ### `--to=<PROVIDER+TYPE>`
 
@@ -113,7 +113,7 @@ Use filter rules.
 
 Filter rules allow you to build a JMESPath expression to include or exclude a set of resources from the report.
 
-For more information, see [Filter results](https://docs.snyk.io/scan-using-snyk/scan-infrastructure/iac+-code-to-cloud-capabilities/detect-drift-and-manually-created-resources/filter-rules)
+For more information, see [Filter results](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-iac)
 
 ### `--strict`
 
@@ -151,7 +151,7 @@ Output the report as html into a file.
 
 ## Examples for snyk iac describe command
 
-For more examples, see [IaC describe command examples](https://docs.snyk.io/scan-with-snyk/snyk-iac/detect-drift-and-manually-created-resources/iac-describe-command-examples)
+For more examples, see [IaC describe command examples](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-iac/detect-manually-created-resources/iac-describe-command-examples)
 
 ### Detect unmanaged resources on AWS with a single local Terraform state
 

@@ -4,8 +4,8 @@
 
 To use the `snyk secrets test` command:
 
-- Install the latest version of the [Snyk CLI](../install-the-snyk-cli/)
-- [Authenticate](auth.md) your machine with the Snyk CLI using `snyk auth`.
+- Install the latest version of the [Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/install-the-snyk-cli)
+- Authenticate your machine with the Snyk CLI using `snyk auth`.
 - Ensure the Secrets feature is enabled for your Organization. If you receive a `SNYK-CLI-0016` error, contact your Snyk account manager.
 
 ## Usage
@@ -32,7 +32,7 @@ Use the `-d` option to output the debug logs.
 
 Exclude directory names and file names from the scan. Provide a comma-separated list of names. Do not include a path. Example: `snyk secrets test --exclude=dir1,file2`. This excludes any directories and files named `dir1` and `file2` from the scan, such as `./dir1`, `./src/dir1`, `./file2`, and `./src/file2`.
 
-To persist the exclusions for everyone who scans the repository, and to apply them to SCM scans as well, use the `exclude` key of the `.snyk` file instead. Visit [Exclude files and directories from a scan](../scan-and-maintain-projects-using-the-cli/snyk-cli-for-secrets/secrets-scanning-in-the-snyk-cli.md#exclude-files-and-directories-from-a-scan).
+To persist the exclusions for everyone who scans the repository, and to apply them to SCM scans as well, use the `exclude` key of the `.snyk` file instead. Visit [Exclude files and directories from a scan](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/snyk-cli-for-secrets/secrets-scanning-in-the-snyk-cli#exclude-files-and-directories-from-a-scan).
 
 ### `--org=<ORG_ID>`
 

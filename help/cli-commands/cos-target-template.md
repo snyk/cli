@@ -2,7 +2,7 @@
 
 ## Description
 
-Use this sample template file with the [`snyk cos target create`](cos-target-create.md) command.
+Use this sample template file with the `snyk cos target create` command.
 
 The configuration file has three sections:
 
@@ -12,7 +12,7 @@ The configuration file has three sections:
 
 ## Example
 
-```yaml
+```yaml expandable
 # Target configuration
 # ── Target ─────────────────────────────────────────────────────────
 target:

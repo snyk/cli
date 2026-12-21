@@ -57,7 +57,7 @@ If you have multiple organizations, you can set a default from the CLI using:
 
 **Note:** You can also use `--org=<orgslugname>.` The `ORG_ID` works in both the CLI and the API. The Organization slug name works in the CLI, but not in the API.
 
-For more information, see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
+For more information, see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
 
 #### `--platform=<PLATFORM>`
 
@@ -71,11 +71,11 @@ Snyk scans and generates an SBOM for operating system dependencies and applicati
 
 You can disable generation for application dependencies by adding `--exclude-app-vulns`.
 
-For more information about application scanning, see [Detect application vulnerabilities in container images](https://docs.snyk.io/scan-using-snyk/snyk-container/use-snyk-container-from-the-web-ui/detect-application-vulnerabilities-in-container-images)
+For more information about application scanning, see [Detect application vulnerabilities in container images](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-container/use-snyk-container/detect-application-vulnerabilities-in-container-images)
 
 ### `[--exclude-node-modules]`
 
-Allow disabling the scan of `node_modules` directories inside node.js container images.&#x20;
+Allow disabling the scan of `node_modules` directories inside node.js container images.
 
 In CLI versions v1.1292.0 and higher, `node_modules` scanning is enabled by default.
 
