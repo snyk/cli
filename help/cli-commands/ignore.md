@@ -8,7 +8,9 @@
 
 The `snyk ignore` command modifies the `.snyk` policy file to ignore a specified issue according to its Snyk ID for all occurrences, its expiry date, a reason, or according to paths in the filesystem for the policy, the issue, or both.
 
-**Note:** Ignoring issues or vulnerabilities using the `.snyk` file is not supported for Snyk Code. To ignore a Snyk Code finding from the command line, use the [`snyk ignore create`](ignore-create.md) command with Consistent Ignores for Snyk Code.
+`snyk ignore --id` writes a `.snyk` file in the project. `snyk ignore create` creates a managed ignore in Snyk for both Snyk Code and Snyk Open Source. Visit `snyk ignore create`.
+
+**Note:** Ignoring issues or vulnerabilities using the `.snyk` file is not supported for Snyk Code. To ignore a Snyk Code finding from the command line, use the `snyk ignore create` command with Consistent Ignores for Snyk Code.
 
 ### Exclude
 
@@ -82,7 +84,7 @@ How long an ignore lasts depends on how you create it:
 - `snyk ignore` with `--id`: If you omit `--expiry` or pass a value that is not a valid date, the CLI sets the expiry to 30 days from now and writes it into the `.snyk` file. For issue ignores, the CLI always writes an `expires` value. To keep an ignore in place for a long time when you create it with the CLI, set `--expiry` to a date far in the future, for example `9999-01-01`.
 - `snyk ignore` with `--file-path`: If you omit `--expiry`, the CLI does not write an `expires` value for that exclude entry.
 - Hand-edited `.snyk` file: The `expires` field is optional. Omit it for a permanent ignore. For details, visit [The .snyk file](https://docs.snyk.io/scan-fix-and-prevent/prevent/policies/the-.snyk-file).
-- Ignores API: Omit the `expires` field for a permanent ignore. To set an expiry, use a future ISO 8601 timestamp. The API rejects an empty `expires` string. For details, visit [Ignores (v1)](../../snyk-api/reference/ignores-v1.md).
+- Ignores API: Omit the `expires` field for a permanent ignore. To set an expiry, use a future ISO 8601 timestamp. The API rejects an empty `expires` string. For details, visit [Ignores (v1)](https://docs.snyk.io/developer-tools/snyk-api/reference/ignores-v1/list-all-ignores).
 
 In a hand-edited `.snyk` file, write `expires` in ISO 8601 format, such as `YYYY-MM-DD` or `YYYY-MM-DDThh:mm:ss.fffZ`. Snyk compares the value as text with the current time in that format, so other formats are not enforced as expected. For example, an ignore with an RFC 2822 date never expires.
 
@@ -202,5 +204,5 @@ $ snyk ignore --file-path='**/vendor/**/*.cpp' --file-path-group='global'
 
 For more information see:
 
-- [Ignore vulnerabilities using Snyk CLI](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/ignore-vulnerabilities-using-the-snyk-cli)
-- [IaC ignores using the .snyk policy file](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/snyk-cli-for-iac/iac-ignores-using-the-.snyk-policy-file)
+- [Ignore vulnerabilities using Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/ignore-vulnerabilities-using-the-snyk-cli)
+- [IaC ignores using the .snyk policy file](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/snyk-cli-for-iac/iac-ignores-using-the-.snyk-policy-file)

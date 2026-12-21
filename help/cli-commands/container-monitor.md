@@ -26,7 +26,7 @@ Possible exit codes and their meaning:
 
 You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API.
 
-There are environment variables that apply to the container command; see [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli)
+There are environment variables that apply to the container command; see [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli)
 
 ## Debug
 
@@ -50,7 +50,7 @@ Default: `<ORG_ID>` that is the current preferred Organization in your [Account 
 
 `orgslugname` must match the slug name as displayed in the URL of your org in the Snyk UI: `https://app.snyk.io/org/[orgslugname]`. The orgname does not work.
 
-For more information see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
+For more information see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
 
 ### `--file=<FILE_PATH>`
 
@@ -70,13 +70,13 @@ Print results on the console as a JSON data structure.
 
 Example: `$ snyk container test --json`
 
-**Note**: If you use an option that sets project attributes and your role lacks permission to edit project attributes the `monitor` command fails. For instructions on how to proceed, see [Permissions required to edit Project attributes](https://docs.snyk.io/snyk-admin/user-roles/user-role-management#permissions-required-to-edit-project-attributes-from-the-snyk-cli)
+**Note**: If you use an option that sets project attributes and your role lacks permission to edit project attributes the `monitor` command fails. For instructions on how to proceed, see [Permissions required to edit Project attributes](https://docs.snyk.io/platform-administration/user-management/user-role-management#permissions-required-to-edit-project-attributes-from-the-snyk-cli)
 
 ### `--target-reference=<TARGET_REFERENCE>`
 
 Specify a reference that differentiates this project, for example, a branch name or version. Projects having the same reference can be grouped based on that reference.
 
-For more information, see [Group projects by branch or version for monitoring](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/group-projects-by-branch-or-version-for-monitoring)
+For more information, see [Group projects by branch or version for monitoring](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/group-projects-by-branch-or-version-for-monitoring)
 
 ### `--project-environment=<ENVIRONMENT>[,<ENVIRONMENT>]...>`
 
@@ -84,7 +84,7 @@ Set the project environment to one or more values (comma-separated). To clear th
 
 Allowed values: `frontend`, `backend`, `internal`, `external`, `mobile`, `saas`, `onprem`, `hosted`, `distributed`
 
-For more information, see [Project attributes](https://docs.snyk.io/snyk-admin/snyk-projects/project-attributes)
+For more information, see [Project attributes](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-projects/project-attributes)
 
 ### `--project-lifecycle=<LIFECYCLE>[,<LIFECYCLE]...>`
 
@@ -92,7 +92,7 @@ Set the project lifecycle to one or more values (comma-separated). To clear the 
 
 Allowed values: `production, development, sandbox`
 
-For more information, see [Project attributes](https://docs.snyk.io/snyk-admin/snyk-projects/project-attributes)
+For more information, see [Project attributes](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-projects/project-attributes)
 
 ### `--project-business-criticality=<BUSINESS_CRITICALITY>[,<BUSINESS_CRITICALITY>]...>`
 
@@ -100,7 +100,7 @@ Set the project business criticality to one or more values (comma-separated). To
 
 Allowed values: `critical`, `high`, `medium`, `low`
 
-For more information see [Project attributes](https://docs.snyk.io/snyk-admin/snyk-projects/project-attributes)
+For more information see [Project attributes](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-projects/project-attributes)
 
 ### `--project-tags=<TAG>[,<TAG>]...>`
 
@@ -110,7 +110,7 @@ Example: `--project-tags=department=finance,team=alpha`
 
 To clear the project tags set `--project-tags=`
 
-For more information including allowable characters see [Project tags](https://docs.snyk.io/snyk-admin/snyk-projects/project-tags)
+For more information including allowable characters see [Project tags](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-projects/project-tags)
 
 ### `--tags=<TAG>[,<TAG>]...>`
 
@@ -124,7 +124,7 @@ In CLI versions 1.1090.0 (2023-01-24) and higher, Snyk scans for application dep
 
 In CLI versions 1.962.0 through v1.1089.0, use the `--app-vulns` option with the `--json` option to see the operating system as well as application vulnerabilities in JSON format in the results.
 
-For more information see [Detecting application vulnerabilities in container images](https://docs.snyk.io/scan-using-snyk/snyk-container/use-snyk-container-from-the-web-ui/detect-application-vulnerabilities-in-container-images)
+For more information see [Detecting application vulnerabilities in container images](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-container/use-snyk-container/detect-application-vulnerabilities-in-container-images)
 
 ### `--exclude-app-vulns`
 
@@ -132,7 +132,7 @@ Allow disabling scans for app vulnerabilities; in CLI versions 1.1090.0 (2023-01
 
 In earlier releases, cannot be used with `--app-vulns`.
 
-For more information see [Detecting application vulnerabilities in container images](https://docs.snyk.io/scan-using-snyk/snyk-container/use-snyk-container-from-the-web-ui/detect-application-vulnerabilities-in-container-images)
+For more information see [Detecting application vulnerabilities in container images](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-container/use-snyk-container/detect-application-vulnerabilities-in-container-images)
 
 ### `--exclude-node-modules`
 
