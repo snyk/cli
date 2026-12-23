@@ -94,7 +94,7 @@ if (danger.github && danger.github.pr) {
     warn(message);
   }
 
-  // Warn if changes to help files are created in snyk/snyk repo instead of snyk/user-docs
+  // Warn if changes to help files are made in snyk/cli instead of snyk/user-docs-internal
   const modifiedHelp = danger.git.modified_files.some((f) =>
     f.startsWith('help/'),
   );
@@ -104,7 +104,7 @@ if (danger.github && danger.github.pr) {
 
   if (modifiedHelp || createdHelp) {
     warn(
-      'Please make changes to `snyk help` text in [Gitbook](https://docs.snyk.io/snyk-cli/commands). Changes will be automatically synchronised to Snyk CLI as a [scheduled PR](https://github.com/snyk/snyk/actions/workflows/sync-cli-help-to-user-docs.yml).\nFor more information, see: [`help/README.md`](https://github.com/snyk/snyk/tree/main/help/README.md).',
+      'Please make changes to `snyk help` text in [snyk/user-docs-internal](https://github.com/snyk/user-docs-internal) (`docs/developer-tools/snyk-cli/commands/`), the source of the [CLI commands pages](https://docs.snyk.io/developer-tools/snyk-cli/commands). Changes will be automatically synchronised to Snyk CLI as a [scheduled PR](https://github.com/snyk/cli/actions/workflows/sync-cli-help-to-user-docs.yml).\nFor more information, see: [`help/README.md`](https://github.com/snyk/cli/tree/main/help/README.md).',
     );
   }
 }
