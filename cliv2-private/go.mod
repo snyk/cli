@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/snyk/cli-extension-axi v0.0.0-20261102092111-6acf30273022
 	github.com/snyk/cli-extension-cos v0.0.0-20261105214232-7b105d991421
-	github.com/snyk/cli-extension-studio v1.0.10
+	github.com/snyk/cli-extension-studio v1.0.12
 	github.com/snyk/cli-extension-supply-chain v0.0.0-20261130181318-33b118d3f54f
 	github.com/snyk/cli/cliv2 v0.0.0
 	github.com/snyk/remy-cli-extension v1.57.0
@@ -187,6 +187,7 @@ require (
 	github.com/muesli/reflow v0.3.0 // indirect
 	github.com/muesli/termenv v0.16.0 // indirect
 	github.com/oapi-codegen/runtime v1.7.0 // indirect
+	github.com/ohler55/ojg v1.28.5 // indirect
 	github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6 // indirect
 	github.com/olekukonko/errors v1.2.0 // indirect
 	github.com/olekukonko/ll v0.1.6 // indirect
