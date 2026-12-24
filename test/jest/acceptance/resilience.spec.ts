@@ -45,6 +45,8 @@ interface ScenarioContext {
 interface TestResult {
   code: number;
   stdout: string;
+  stderr: string;
+  command: string;
   duration: number;
 }
 
@@ -62,6 +64,7 @@ interface ResilienceScenario {
   expectedErrorCode?: string;
   assert?: (ctx: AssertionContext) => void; // Additional scenario-specific assertions
   envOverrides?: Record<string, string>;
+  bufferOutput?: boolean;
   skip?: string[]; // Commands to skip for this scenario (not yet consistent)
   onlyCommands?: string[];
 }
@@ -222,8 +225,14 @@ const RESILIENCE_SCENARIOS: ResilienceScenario[] = [
 
       const selfPaths = ['/api/rest/self', '/rest/self'];
       for (const path of selfPaths) {
-        server.setEndpointResponses(path, [throttleBody, throttleBody, okSelf]);
-        server.setEndpointStatusCodes(path, [429, 429, 200]);
+        // whoami --json calls /rest/self twice (GetUserMe + GetSelf).
+        server.setEndpointResponses(path, [
+          throttleBody,
+          throttleBody,
+          okSelf,
+          okSelf,
+        ]);
+        server.setEndpointStatusCodes(path, [429, 429, 200, 200]);
         server.setEndpointHeaders(path, {
           'X-RateLimit-Reset': String(RATE_LIMIT_SECONDS_REMAINING),
         });
@@ -233,7 +242,9 @@ const RESILIENCE_SCENARIOS: ResilienceScenario[] = [
     envOverrides: {
       SNYK_MAX_ATTEMPTS: '10',
     },
-    onlyCommands: ['whoami --experimental'],
+    // Bypass runCommand's stripRetryWarnings on stderr so the test can assert on SNYK-0001.
+    bufferOutput: true,
+    onlyCommands: ['whoami --experimental', 'whoami --experimental --json'],
     assert: ({ server, result }) => {
       const selfHits = server
         .getRequests()
@@ -243,10 +254,25 @@ const RESILIENCE_SCENARIOS: ResilienceScenario[] = [
 
       // Retry warnings use the catalog error code (stable); avoid asserting on prose.
       // eslint-disable-next-line jest/no-standalone-expect
-      expect(result.stdout).toContain('SNYK-0001');
-      const rateLimitWarnings = result.stdout.match(/SNYK-0001/g);
+      expect(result.stderr).toContain('SNYK-0001');
+      const rateLimitWarnings = result.stderr.match(/SNYK-0001/g);
       // eslint-disable-next-line jest/no-standalone-expect
-      expect(rateLimitWarnings?.length ?? 0).toBeGreaterThanOrEqual(2);
+      expect(rateLimitWarnings).toHaveLength(2);
+      // eslint-disable-next-line jest/no-standalone-expect
+      expect(result.stdout).not.toContain('SNYK-0001');
+
+      if (result.command.includes('--json')) {
+        // eslint-disable-next-line jest/no-standalone-expect
+        expect(JSON.parse(result.stdout)).toEqual({
+          id: '11111111-2222-3333-4444-555555555555',
+          username: 'john.doe@snyk.io',
+          email: 'john.doe@snyk.io',
+          name: 'John Doe',
+        });
+      } else {
+        // eslint-disable-next-line jest/no-standalone-expect
+        expect(result.stdout.trim()).toBe('john.doe@snyk.io');
+      }
     },
   },
 
@@ -350,8 +376,18 @@ describe('Resilience - Consistent CLI Behavior', () => {
           const env = { ...baseEnv, ...scenario.envOverrides };
 
           const startTime = Date.now();
-          const { code, stdout } = await runSnykCLI(command, { env });
+          const cliResult = await runSnykCLI(command, {
+            env,
+            bufferOutput: scenario.bufferOutput,
+          });
           const duration = Date.now() - startTime;
+          const { code } = cliResult;
+          const stdout = scenario.bufferOutput
+            ? (cliResult.stdoutBuffer?.toString('utf-8') ?? '')
+            : cliResult.stdout;
+          const stderr = scenario.bufferOutput
+            ? (cliResult.stderrBuffer?.toString('utf-8') ?? '')
+            : cliResult.stderr;
 
           // Common assertions
           expect(code).toEqual(scenario.expectedExitCode);
@@ -363,7 +399,7 @@ describe('Resilience - Consistent CLI Behavior', () => {
           if (scenario.assert) {
             scenario.assert({
               server,
-              result: { code, stdout, duration },
+              result: { code, stdout, stderr, command, duration },
             });
           }
         } finally {
