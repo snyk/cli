@@ -259,6 +259,7 @@ func Test_logHeaderAuthorizationInfo_showsCorrectTokenType(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			config := configuration.NewWithOpts()
 			config.Set(configuration.AUTHENTICATION_TOKEN, tt.token)
+			config.Set(configuration.API_URL, "https://api.snyk.io")
 			engine := workflow.NewWorkFlowEngine(config)
 			engine.SetRuntimeInfo(runtimeinfo.New())
 
