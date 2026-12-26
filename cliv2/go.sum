@@ -546,8 +546,8 @@ github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8 h1:b
 github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8/go.mod h1:4bJhgXbFa5sc43GNIsd+WpTs/XXdAIIgPjmYskD2lu4=
 github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf h1:68y8ODVn0VQ3ePliQ8Neh807AJ+tStDHsK2oKPWQnjs=
 github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf/go.mod h1:3T3Y87iU7jERoidYTJIsrioIFlAAtZBNgpmkoJfXBTU=
-github.com/snyk/cli-extension-dep-graph/v2 v2.26.5 h1:BqXoeAW7oK16o9xDNP4hGArC5lJsj71pktwwK/JKW4Q=
-github.com/snyk/cli-extension-dep-graph/v2 v2.26.5/go.mod h1:bzrWxpsdChrvZnsqkWVfR0mNsJPHPqGrbR+4fwJsh5E=
+github.com/snyk/cli-extension-dep-graph/v2 v2.29.0 h1:1i7lkfTufzWFKUVyrMq5Qbq7oXHJclXuqiNXymkTPSg=
+github.com/snyk/cli-extension-dep-graph/v2 v2.29.0/go.mod h1:bzrWxpsdChrvZnsqkWVfR0mNsJPHPqGrbR+4fwJsh5E=
 github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d h1:O3xE1nUv7s0Epa5B+Gc+58GlwV6lxHnBBkDz8C/eWts=
 github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d/go.mod h1:foIhZKRzoy6rteXN/80JZW353EtZR2IfadEMIk9J/0w=
 github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801 h1:5HKPOVV11CdUu2XGduf2dI8i9MbtKqEcydQqnhf3yHY=
