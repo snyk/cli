@@ -285,9 +285,15 @@ func extractWordsFromRepo(repoPath string) (map[string]bool, error) {
 			return err
 		}
 
-		// Skip vendor, test files, and non-Go files
-		if info.IsDir() && (info.Name() == "vendor" || info.Name() == ".git" || info.Name() == generatorDirName) {
-			return filepath.SkipDir
+		// Skip vendor and the generator itself. The Go toolchain also ignores
+		// directories starting with "_" or "."; local builds create such
+		// directories (e.g. internal/embedded/_data), which CI never sees.
+		// The root is never skipped, whatever it is called.
+		if info.IsDir() && path != repoPath {
+			name := info.Name()
+			if name == "vendor" || name == generatorDirName || strings.HasPrefix(name, "_") || strings.HasPrefix(name, ".") {
+				return filepath.SkipDir
+			}
 		}
 
 		if !strings.HasSuffix(path, ".go") || info.Name() == generatedFileName {

@@ -84,6 +84,38 @@ func Test_extractWordsFromRepo_skipsGeneratedOutputAndGenerator(t *testing.T) {
 	assertWords(t, words, []string{"productionword"}, []string{"generatedword", "generatorword"})
 }
 
+func Test_extractWordsFromRepo_skipsDirectoriesIgnoredByGoToolchain(t *testing.T) {
+	logCall := func(word string) string {
+		return "package p\n\nimport \"fmt\"\n\nfunc f() { fmt.Println(\"" + word + "\") }\n"
+	}
+
+	t.Run("skips underscore and dot prefixed directories", func(t *testing.T) {
+		repo := t.TempDir()
+		writeFile(t, filepath.Join(repo, "pkg", "core", "main.go"), logCall("productionword"))
+		writeFile(t, filepath.Join(repo, "internal", "embedded", "_data", "x.go"), logCall("underscoreword"))
+		writeFile(t, filepath.Join(repo, "internal", ".cache", "x.go"), logCall("dotword"))
+
+		words, err := extractWordsFromRepo(repo)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		assertWords(t, words, []string{"productionword"}, []string{"underscoreword", "dotword"})
+	})
+
+	t.Run("never skips the root directory itself", func(t *testing.T) {
+		repo := filepath.Join(t.TempDir(), "_root")
+		writeFile(t, filepath.Join(repo, "main.go"), logCall("rootword"))
+
+		words, err := extractWordsFromRepo(repo)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		assertWords(t, words, []string{"rootword"}, nil)
+	})
+}
+
 func Test_resolveGAFModule_findsGAFSourceInModuleCache(t *testing.T) {
 	cliRepoPath, err := filepath.Abs("../../..")
 	if err != nil {
