@@ -221,11 +221,11 @@ require (
 	github.com/skeema/knownhosts v1.3.2 // indirect
 	github.com/snyk/cli-extension-agent-scan v0.0.0-20261028134456-f2d8eab5aee8 // indirect
 	github.com/snyk/cli-extension-ai-bom v0.0.0-20261117171017-ae1faea66bbf // indirect
-	github.com/snyk/cli-extension-dep-graph/v2 v2.26.5 // indirect
+	github.com/snyk/cli-extension-dep-graph/v2 v2.26.7 // indirect
 	github.com/snyk/cli-extension-iac v0.0.0-20261027152215-16877b8f1f4d // indirect
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261027152158-1df61a39e801 // indirect
-	github.com/snyk/cli-extension-os-flows v0.0.0-20261209142206-520b17e03026 // indirect
-	github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9 // indirect
+	github.com/snyk/cli-extension-os-flows v0.0.0-20261210165650-9b1bc3c77326 // indirect
+	github.com/snyk/cli-extension-sbom v0.0.0-20261210165647-613fd1ad4c26 // indirect
 	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3 // indirect
 	github.com/snyk/code-client-go v1.32.0 // indirect
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea // indirect
