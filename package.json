@@ -116,7 +116,7 @@
     "semver": "^6.0.0",
     "snyk-config": "^5.0.0",
     "snyk-cpp-plugin": "^2.24.8",
-    "snyk-docker-plugin": "9.22.4",
+    "snyk-docker-plugin": "9.22.5",
     "snyk-go-plugin": "2.2.5",
     "snyk-gradle-plugin": "7.1.13",
     "snyk-module": "3.1.0",
