@@ -261,7 +261,7 @@ describe('Auth', () => {
           );
           expect(storedCredential?.client_id).toEqual(storedClientId);
           const storedToken = await storedConfig(
-            'INTERNAL_OAUTH_TOKEN_STORAGE',
+            'INTERNAL_MACHINE_TOKEN_STORAGE',
             storedOutput,
           );
           expect(storedToken?.access_token).toEqual(storedAccessToken);
