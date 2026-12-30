@@ -16,7 +16,7 @@ The `snyk aibom test` command generates an AI-BOM for your local project and eva
 
 The command:
 
-1. **Generates an AI-BOM** for the current project (same behavior as [`snyk aibom`](aibom.md)), detecting AI models, agents, tools, and MCP dependencies.
+1. **Generates an AI-BOM** for the current project (same behavior as `snyk aibom`), detecting AI models, agents, tools, and MCP dependencies.
 2. **Runs a policy test** against the policies configured for your Organization.
 3. **Returns all resulting issues** from the policy test.
 
@@ -66,7 +66,7 @@ This generates an AI-BOM for the current directory, runs the policy test for the
 
 ### `--json-file-output=<OUTPUT_FILE_PATH>`
 
-**Optional**. Write the policy test results to a JSON file at the given path instead of printing the report. The JSON includes full issue details. When used with [`--severity-threshold`](aibom-test.md#severity-threshold-less-than-low-or-medium-or-high-or-critical-greater-than), the JSON file includes only issues at or above the specified severity.
+**Optional**. Write the policy test results to a JSON file at the given path instead of printing the report. The JSON includes full issue details. When used with `--severity-threshold`, the JSON file includes only issues at or above the specified severity.
 
 Example: `$ snyk aibom test --json-file-output=results.json`
 

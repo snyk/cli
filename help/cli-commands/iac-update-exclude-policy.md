@@ -8,9 +8,9 @@
 
 The `snyk iac update-exclude-policy` generates exclude policy rules to be used by `snyk iac describe`.
 
-For a list of related commands see the [snyk iac](iac.md) help; `iac --help`
+For a list of related commands see the snyk iac help; `iac --help`
 
-For more information, see [Ignore resources](https://docs.snyk.io/scan-with-snyk/snyk-iac/detect-drift-and-manually-created-resources/ignore-resources-for-drift)
+For more information, see [Ignore resources](https://docs.snyk.io/scan-fix-and-prevent/scan-with-snyk/snyk-iac/detect-manually-created-resources/ignore-unmanaged-resources)
 
 ## Exit codes
 
@@ -21,7 +21,7 @@ Possible exit codes and their meaning:
 
 ## Configure the Snyk CLI
 
-You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. See [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli)
+You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. See [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli)
 
 ## Debug
 

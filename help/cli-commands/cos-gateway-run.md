@@ -8,7 +8,7 @@
 
 The `snyk cos gateway run` command runs a gateway in the foreground until it is stopped with Ctrl+C or SIGTERM. It keeps the gateway registered with Snyk and carries scan traffic to the targets that the host can reach.
 
-The gateway authenticates with the node token that [`snyk cos gateway create`](cos-gateway-create.md) prints. Provide the token in one of these ways, but not both:
+The gateway authenticates with the node token that `snyk cos gateway create` prints. Provide the token in one of these ways, but not both:
 
 - Set the `SNYK_GATEWAY_TOKEN` environment variable.
 - Use the `--token-file` option.
@@ -19,7 +19,7 @@ The gateway connects to a Snyk API, which must be the API of the account that cr
 
 Behind a TLS-inspecting proxy, set `NODE_EXTRA_CA_CERTS` to the proxy's CA bundle, as for the rest of the Snyk CLI.
 
-For a list of related commands, visit the [Snyk COS](cos.md) help, `snyk cos --help`.
+For a list of related commands, visit the Snyk COS help, `snyk cos --help`.
 
 ## Exit codes
 
@@ -30,7 +30,7 @@ Possible exit codes and their meaning:
 
 ## Configure the Snyk CLI
 
-You can use environment variables to configure the Snyk CLI and set variables to connect to the Snyk API. For more information, visit [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli).
+You can use environment variables to configure the Snyk CLI and set variables to connect to the Snyk API. For more information, visit [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli).
 
 ## Debug
 

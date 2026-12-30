@@ -18,7 +18,7 @@ require (
 	github.com/snyk/cli-extension-iac-rules v0.0.0-20261218124658-00b89a83b1b8
 	github.com/snyk/cli-extension-os-flows v0.0.0-20261209142206-520b17e03026
 	github.com/snyk/cli-extension-sbom v0.0.0-20260818092356-16ee760085f9
-	github.com/snyk/cli-extension-secrets v0.0.0-20261203104354-6f4832de47b3
+	github.com/snyk/cli-extension-secrets v0.0.0-20261229091809-2468a24a5802
 	github.com/snyk/code-client-go v1.32.0
 	github.com/snyk/container-cli v0.0.0-20260213211631-cd2b2cf8f3ea
 	github.com/snyk/error-catalog-golang-public v0.0.0-20261126110834-2892d95ba912

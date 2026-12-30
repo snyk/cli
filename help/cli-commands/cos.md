@@ -17,14 +17,14 @@ Use the `snyk cos` subcommands to define the applications you want to test, run 
 
 ## Commands
 
-- [`snyk cos target`](cos-target.md), `snyk cos target --help`: manage your targets
-- [`snyk cos scan`](cos-scan.md), `snyk cos scan --help`: scan your applications for security issues
-- [`snyk cos finding`](cos-finding.md), `snyk cos finding --help`: manage your findings
-- [`snyk cos gateway`](cos-gateway.md), `snyk cos gateway --help`: manage your gateways
+- `snyk cos target`, `snyk cos target --help`: manage your targets
+- `snyk cos scan`, `snyk cos scan --help`: scan your applications for security issues
+- `snyk cos finding`, `snyk cos finding --help`: manage your findings
+- `snyk cos gateway`, `snyk cos gateway --help`: manage your gateways
 
 ## Configure the Snyk CLI
 
-You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. For more information see [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli).
+You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. For more information see [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli).
 
 ## Debug
 
