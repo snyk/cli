@@ -12,11 +12,11 @@ The command finds traces of the Log4J library even if it is not declared in the 
 
 ## Managed projects
 
-To test for Log4Shell vulnerabilities in Java projects using their package manager manifest files, use the `snyk test` command. See the [test command help](test.md) (`snyk test --help`) and [Java and Kotlin](https://docs.snyk.io/supported-languages-package-managers-and-frameworks/java-and-kotlin)
+To test for Log4Shell vulnerabilities in Java projects using their package manager manifest files, use the `snyk test` command. See the test command help (`snyk test --help`) and [Java and Kotlin](https://docs.snyk.io/supported-languages/supported-languages-list/java-and-kotlin)
 
 To test unmanaged files, use `snyk test --scan-all-unmanaged`
 
-See the Maven options section of the [test command help](test.md); `snyk test --help`
+See the Maven options section of the test command help; `snyk test --help`
 
 ## Exit codes
 

@@ -6,8 +6,8 @@
 
 To use the `snyk fix --agentic` command:
 
-- Install Snyk CLI v1.1307.4 or later. Visit [Install or update the Snyk CLI](../install-the-snyk-cli/README.md).
-- [Authenticate](auth.md) your machine with the Snyk CLI using `snyk auth`
+- Install Snyk CLI v1.1307.4 or later. Visit [Install or update the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/install-the-snyk-cli).
+- Authenticate your machine with the Snyk CLI using `snyk auth`
 - Configure access to an LLM provider. Not every provider uses an API key. Visit [Remediation Agent](https://docs.snyk.io/scan-fix-and-prevent/fix/remediation-agent) for the supported providers and their setup instructions.
 
 ## Usage
@@ -40,11 +40,11 @@ Possible exit codes and their meaning:
 
 ## Configure the Snyk CLI
 
-You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. For more information see [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli)
+You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. For more information see [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli)
 
 ## Code execution warning
 
-Before scanning your code, review the [Code execution warning for Snyk CLI](https://docs.snyk.io/snyk-cli/code-execution-warning-for-snyk-cli)
+Before scanning your code, review the [Code execution warning for Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/code-execution-warning-for-snyk-cli)
 
 ## Debug
 

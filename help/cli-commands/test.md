@@ -21,11 +21,11 @@ Possible exit codes and their meaning:
 
 ## Configure the Snyk CLI
 
-You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. See [Configure the Snyk CLI](https://docs.snyk.io/snyk-cli/configure-the-snyk-cli)
+You can use environment variables to configure the Snyk CLI and set variables for connecting with the Snyk API. See [Configure the Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/configure-the-snyk-cli)
 
 ## Code execution warning
 
-Before scanning your code, review the [Code execution warning for Snyk CLI](https://docs.snyk.io/snyk-cli/code-execution-warning-for-snyk-cli)
+Before scanning your code, review the [Code execution warning for Snyk CLI](https://docs.snyk.io/developer-tools/snyk-cli/code-execution-warning-for-snyk-cli)
 
 ## Debug
 
@@ -37,7 +37,7 @@ See also subsequent sections for options for specific build environments, packag
 
 ### `--reachability=<true|false>`
 
-Perform reachability analysis during the scan. This feature is currently in Snyk Preview. For more information, refer to [Reachability analysis](https://docs.snyk.io/manage-risk/prioritize-issues-for-fixing/reachability-analysis)
+Perform reachability analysis during the scan. This feature is currently in Snyk Preview. For more information, refer to [Reachability analysis](https://docs.snyk.io/scan-fix-and-prevent/fix/prioritize-issues-for-fixing/reachability-analysis)
 
 Default: `false`
 
@@ -47,7 +47,7 @@ Auto-detect all projects in the working directory, including Yarn workspaces.
 
 For more information, see the article [Does the Snyk CLI support monorepos or multiple manifest files?](https://support.snyk.io/s/article/Does-the-Snyk-CLI-support-monorepos-or-multiple-manifest-files)
 
-If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
+If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
 
 ### `--fail-fast`
 
@@ -122,7 +122,7 @@ Default: `<ORG_ID>` that is the current preferred Organization in your [Account 
 
 `orgslugname` must match the slug name as displayed in the URL of your org in the Snyk UI: `https://app.snyk.io/org/[orgslugname]`. The orgname does not work.
 
-For more information, see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
+For more information, see the article [How to select the Organization to use in the CLI](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/how-to-select-the-organization-to-use-in-the-cli)
 
 ### `--file=<FILE>`
 
@@ -130,7 +130,7 @@ Specify a package file.
 
 When you are testing locally or monitoring a project, you can specify the file that Snyk should inspect for package information. When the file is not specified, Snyk tries to detect the appropriate file for your project.
 
-See also the section on [Options for Python projects](https://docs.snyk.io/snyk-cli/commands/test#options-for-python-projects)
+See also the section on Options for Python projects
 
 ### `--package-manager=<PACKAGE_MANAGER_NAME>`
 
@@ -138,7 +138,7 @@ Specify the name of the package manager when the filename specified with the `--
 
 Example: `$ snyk test --file=req.txt --package-manager=pip`
 
-For more information see [Options for Python projects](https://docs.snyk.io/snyk-cli/commands/test#options-for-python-projects)
+For more information see Options for Python projects
 
 ### `--source-dir=<PATH_TO_SOURCE_CODE>`
 
@@ -148,7 +148,7 @@ Specify a directory of source code to be analyzed. Use with `--reachability`.
 
 For C++ only, scan all files for known open source dependencies.
 
-For options you can use with `--unmanaged` see [Options for scanning using `--unmanaged`](https://docs.snyk.io/snyk-cli/commands/test#options-for-scanning-using-unmanaged)
+For options you can use with `--unmanaged` see Options for scanning using `--unmanaged`
 
 ### `--ignore-policy`
 
@@ -174,11 +174,11 @@ Specify a custom Snyk project name.
 
 Specify a reference that differentiates this project, for example, a branch name or version. Projects having the same reference can be grouped based on that reference. Supported for Snyk Open Source except for use with `--unmanaged`.
 
-For more information, see [Group projects by branch or version for monitoring](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/group-projects-by-branch-or-version-for-monitoring)
+For more information, see [Group projects by branch or version for monitoring](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/group-projects-by-branch-or-version-for-monitoring)
 
 You can use `--target-reference=<TARGET_REFERENCE>` when running tests to apply the same ignores and policies as for a monitored target.
 
-For more information, see [Ignore issues](https://docs.snyk.io/manage-risk/prioritize-issues-for-fixing/ignore-issues)
+For more information, see [Ignore issues](https://docs.snyk.io/scan-fix-and-prevent/fix/prioritize-issues-for-fixing/ignore-issues)
 
 ### `--policy-path=<PATH_TO_POLICY_FILE>`
 
@@ -190,7 +190,7 @@ Print results on the console as a JSON data structure.
 
 Example: `$ snyk test --json`
 
-If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
+If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
 
 ### `--json-file-output=<OUTPUT_FILE_PATH>`
 
@@ -202,7 +202,7 @@ For open source, Snyk creates a file whether or not issues are found. In contras
 
 Example: `$ snyk test --json-file-output=vuln.json`
 
-If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
+If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
 
 ### `--sarif`
 
@@ -210,7 +210,7 @@ Return results in SARIF format.
 
 ### `--sarif-file-output=<OUTPUT_FILE_PATH>`
 
-Save test output in SARIF format directly to the \<OUTPUT_FILE_PATH> file, regardless of whether or not you use the `--sarif` option.
+Save test output in SARIF format directly to the &lt;OUTPUT_FILE_PATH> file, regardless of whether or not you use the `--sarif` option.
 
 This is especially useful if you want to display the human-readable test output using stdout and at the same time save the SARIF format output to a file.
 
@@ -252,7 +252,7 @@ Requires `--reachability=true`.
 
 ## Options for Maven projects
 
-**Note**: The `--dev` option can be used with Maven projects. See also the [`--dev` option help](https://docs.snyk.io/snyk-cli/commands/test#dev)
+**Note**: The `--dev` option can be used with Maven projects. See also the `--dev` option help
 
 ### `--maven-aggregate-project`
 
@@ -302,7 +302,7 @@ Examples: `-- -Dpkg_version=1.4`; `-- -Dprofile=my-profile`; `-- -s path/to/sett
 
 ## Options for Gradle projects
 
-**Note:** If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
+**Note:** If you see the invalid string length error, refer to [Invalid string length error when scanning projects](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/invalid-string-length-error-when-scanning-projects)
 
 ### `--sub-project=<NAME>`, `--gradle-sub-project=<NAME>`
 
@@ -406,13 +406,13 @@ Example: `snyk test --dotnet-target-framework=net6.0`
 
 **Note**: You can use the following options with npm projects:
 
-`--dev`. See the [`--dev` option help](https://docs.snyk.io/snyk-cli/commands/test#dev)
+`--dev`. See the `--dev` option help
 
-`--all-projects` to scan and detect npm projects and all other projects in the directory. See the [`--all-projects` option help](https://docs.snyk.io/snyk-cli/commands/test#all-projects)
+`--all-projects` to scan and detect npm projects and all other projects in the directory. See the `--all-projects` option help
 
-`--fail-on`. See the [--fail-on option help](https://docs.snyk.io/snyk-cli/commands/test#fail-on-less-than-all-or-upgradable-or-patchable-greater-than)
+`--fail-on`. See the --fail-on option help
 
-`--prune-repeated-subdependencies, -p`. See the [`--prune-repeated subdependencies` option help](https://docs.snyk.io/snyk-cli/commands/test#prune-repeated-subdependencies-p)
+`--prune-repeated-subdependencies, -p`. See the `--prune-repeated subdependencies` option help
 
 ### `--strict-out-of-sync=true|false`
 
@@ -426,13 +426,13 @@ Default: true
 
 **Note**: You can use the following options with pnpm projects:
 
-`--dev`. See the [`--dev` option help](https://docs.snyk.io/snyk-cli/commands/test#dev)
+`--dev`. See the `--dev` option help
 
-`--all-projects` to scan and detect pnpm projects and all other projects in the directory. See the [`--all-projects` option help](https://docs.snyk.io/snyk-cli/commands/test#all-projects)
+`--all-projects` to scan and detect pnpm projects and all other projects in the directory. See the `--all-projects` option help
 
-`--fail-on`. See the [--fail-on option help](https://docs.snyk.io/snyk-cli/commands/test#fail-on-less-than-all-or-upgradable-or-patchable-greater-than)
+`--fail-on`. See the --fail-on option help
 
-`--prune-repeated-subdependencies, -p`. See the [`--prune-repeated subdependencies` option help](https://docs.snyk.io/snyk-cli/commands/test#prune-repeated-subdependencies-p)
+`--prune-repeated-subdependencies, -p`. See the `--prune-repeated subdependencies` option help
 
 ### `--strict-out-of-sync=true|false`
 
@@ -446,11 +446,11 @@ Default: true
 
 **Note**: You can use the following options with Yarn projects:
 
-`--dev`. See the [`--dev` option help](https://docs.snyk.io/snyk-cli/commands/test#dev)
+`--dev`. See the `--dev` option help
 
-`--fail-on`. See the [--fail-on option help](https://docs.snyk.io/snyk-cli/commands/test#fail-on-less-than-all-or-upgradable-or-patchable-greater-than)
+`--fail-on`. See the --fail-on option help
 
-`--prune-repeated-subdependencies, -p`. See the [`--prune-repeated subdependencies` option help](https://docs.snyk.io/snyk-cli/commands/test#prune-repeated-subdependencies-p)
+`--prune-repeated-subdependencies, -p`. See the `--prune-repeated subdependencies` option help
 
 ### `--strict-out-of-sync=true|false`
 
@@ -516,7 +516,7 @@ Add`--package-manager=pip` to your command if the file name is not `requirements
 
 This option is mandatory if you specify a value for the `--file` parameter that is not to a `requirements.txt` file. The test fails without this parameter. Specify this parameter with the value `pip`.
 
-For complete information about the command see [`--package-manager=<PACKAGE_MANAGER_NAME>`](https://docs.snyk.io/snyk-cli/commands/test#package-manager-less-than-package_manager_name-greater-than)
+For complete information about the command see `--package-manager=<PACKAGE_MANAGER_NAME>`
 
 ## Options for Go projects
 
@@ -528,9 +528,9 @@ The following options are not supported:
 
 ### `--swift-cleanup-build-dir=false`
 
-By default, Snyk resolves each Swift package into a temporary build folder and removes it after the scan, so the scan does not leave a `.build` folder in the package folder.
+By default, Snyk resolves each Swift package into a temporary build directory and removes it after the scan, so the scan does not leave a `.build` directory in the package directory.
 
-To turn this off, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` folder in each package folder, and Snyk does not remove it.
+To turn off the cleanup, use `--swift-cleanup-build-dir=false`. Swift then writes its build output to the `.build` directory in each package directory, and Snyk does not remove it.
 
 ## Options for scanning using `--unmanaged`
 

@@ -9,7 +9,7 @@
 
 `$ snyk aibom [<OPTION>]`
 
-**See also:** [`snyk aibom test`](aibom-test.md) — generate an AI-BOM and test it against your tenant's policies.
+**See also:** `snyk aibom test` — generate an AI-BOM and test it against your tenant's policies.
 
 ## Description
 
@@ -89,11 +89,11 @@ snyk aibom --enriched --upload --repo https://github.com/[owner]/[repo]
 
 ### `--upload`
 
-**Optional**. Persist the AIBOM into your Snyk Organization. This flag requires the [`--repo`](aibom.md#repo) flag. It enables you to view your AI-BOM for the repository in the Evo web interface.
+**Optional**. Persist the AIBOM into your Snyk Organization. This flag requires the `--repo` flag. It enables you to view your AI-BOM for the repository in the Evo web interface.
 
 ### `--repo`
 
-**Optional**. Specify the repository to use when persisting the AI-BOM. Required when you use the [`--upload`](aibom.md#upload) flag.
+**Optional**. Specify the repository to use when persisting the AI-BOM. Required when you use the `--upload` flag.
 
 ```bash
 snyk aibom --upload --repo https://github.com/[owner]/[repo]

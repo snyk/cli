@@ -10,7 +10,7 @@ The `snyk config` command manages your local Snyk CLI config file, a JSON file l
 
 Example: `~/.config/configstore/snyk.json`
 
-This command does not manage the `.snyk` file that is part of your project. See the [`snyk policy`](https://docs.snyk.io/snyk-cli/commands/policy) and [`snyk ignore`](https://docs.snyk.io/snyk-cli/commands/ignore) commands.
+This command does not manage the `.snyk` file that is part of your project. See the `snyk policy` and `snyk ignore` commands.
 
 ## Debug
 
@@ -36,7 +36,7 @@ Remove all config values.
 
 ### `environment`
 
-Change the endpoint to use. Run `config environment --help` or see the [snyk config environment command](https://docs.snyk.io/snyk-cli/commands/config-environment)
+Change the endpoint to use. Run `config environment --help` or see the snyk config environment command
 
 ## Supported `<KEY>` values
 
@@ -54,7 +54,7 @@ Turn off analytics reporting.
 
 ### `org`
 
-Specify the `<ORG_ID>` to run Snyk commands tied to a specific Snyk Organization.&#x20;
+Specify the `<ORG_ID>` to run Snyk commands tied to a specific Snyk Organization.
 
 ### `oci-registry-url`
 
