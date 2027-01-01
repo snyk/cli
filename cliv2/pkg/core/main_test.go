@@ -23,6 +23,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/rs/zerolog"
 	"github.com/snyk/error-catalog-golang-public/code"
+	"github.com/snyk/error-catalog-golang-public/snyk"
 	"github.com/snyk/error-catalog-golang-public/snyk_errors"
 	"github.com/snyk/go-application-framework/pkg/analytics"
 	"github.com/snyk/go-application-framework/pkg/apiclients/testapi"
@@ -36,6 +37,7 @@ import (
 	"github.com/snyk/go-application-framework/pkg/logging"
 	"github.com/snyk/go-application-framework/pkg/mocks"
 	"github.com/snyk/go-application-framework/pkg/networking"
+	"github.com/snyk/go-application-framework/pkg/ui/consoleui"
 	"github.com/snyk/go-application-framework/pkg/utils/ufm"
 	"github.com/snyk/go-application-framework/pkg/workflow"
 	"github.com/spf13/cobra"
@@ -1443,4 +1445,249 @@ func Test_NetworkRequestRetryAllowedPaths_Integration(t *testing.T) {
 	assert.Contains(t, paths, "test-dep-graph")
 	assert.Contains(t, paths, "verify/token")
 	assert.Contains(t, paths, "feature_flags/evaluation")
+}
+
+func Test_handleRetryNotification(t *testing.T) {
+	logger := zerolog.New(io.Discard)
+	retryErr := snyk.NewTooManyRequestsError("")
+
+	t.Run("console UI redirects warning to stderr without mutating attached UI", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		var attachedOut, attachedErr, warningOut bytes.Buffer
+		origUI := consoleui.New(consoleui.WithOutput(&attachedOut), consoleui.WithErrorOutput(&attachedErr))
+		engine.SetUserInterface(origUI)
+
+		handleRetryNotification(engine, &logger, retryErr, &warningOut)
+
+		assert.Contains(t, warningOut.String(), retryErr.ErrorCode)
+		assert.Empty(t, attachedErr.String())
+		assert.Empty(t, attachedOut.String())
+		assert.Same(t, origUI, engine.GetUserInterface())
+
+		warningOutBefore := warningOut.String()
+		laterErr := snyk_errors.Error{
+			Title:     "Later command failure",
+			ErrorCode: "SNYK-9999",
+			Level:     "error",
+		}
+		require.NoError(t, engine.GetUserInterface().OutputError(laterErr))
+
+		assert.Contains(t, attachedErr.String(), laterErr.ErrorCode)
+		assert.Equal(t, warningOutBefore, warningOut.String())
+	})
+
+	t.Run("custom non-console UI receives OutputError directly", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		mockUI := mocks.NewMockUserInterface(gomock.NewController(t))
+		mockUI.EXPECT().OutputError(retryErr).Return(nil).Times(1)
+		engine.SetUserInterface(mockUI)
+
+		var warningOut bytes.Buffer
+		handleRetryNotification(engine, &logger, retryErr, &warningOut)
+
+		assert.Empty(t, warningOut.String())
+	})
+
+	t.Run("logs warning when UI OutputError fails", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		mockUI := mocks.NewMockUserInterface(gomock.NewController(t))
+		mockUI.EXPECT().OutputError(retryErr).Return(errors.New("write failed")).Times(1)
+		engine.SetUserInterface(mockUI)
+
+		var logBuf, warningOut bytes.Buffer
+		subLogger := zerolog.New(&logBuf)
+		handleRetryNotification(engine, &subLogger, retryErr, &warningOut)
+
+		assert.Empty(t, warningOut.String())
+		var logEntry map[string]any
+		require.NoError(t, json.NewDecoder(&logBuf).Decode(&logEntry))
+		assert.Equal(t, "warn", logEntry["level"])
+		assert.Equal(t, "write failed", logEntry["error"])
+		assert.Equal(t, "failed to show rate-limit retry warning", logEntry["message"])
+	})
+
+	t.Run("nil UI does not panic or write to stderr", func(t *testing.T) {
+		engine := workflow.NewWorkFlowEngine(configuration.New())
+		engine.SetUserInterface(nil)
+
+		var logBuf, warningOut bytes.Buffer
+		bufferedLogger := zerolog.New(&logBuf)
+		assert.NotPanics(t, func() {
+			handleRetryNotification(engine, &bufferedLogger, retryErr, &warningOut)
+		})
+
+		assert.Empty(t, warningOut.String())
+		assert.Contains(t, logBuf.String(), "rate-limit retry warning not shown: user interface not attached")
+	})
+}
+
+func Test_execute_retryWarningWritesToStderr(t *testing.T) {
+	retryErrCode := snyk.NewTooManyRequestsError("").ErrorCode
+
+	cases := []struct {
+		name              string
+		args              []string
+		expectJSON        bool
+		terminalFailure   bool
+		expectCommandRuns int
+		expectLegacyRuns  int
+	}{
+		{
+			name:              "main workflow plain",
+			args:              []string{"snyk", "retry-probe"},
+			expectCommandRuns: 1,
+		},
+		{
+			name:              "main workflow --json",
+			args:              []string{"snyk", "retry-probe", "--json"},
+			expectJSON:        true,
+			expectCommandRuns: 1,
+		},
+		{
+			name:             "legacy CLI fallback --json",
+			args:             []string{"snyk", "unknown-retry-probe", "--json"},
+			expectJSON:       true,
+			expectLegacyRuns: 1,
+		},
+		{
+			name:              "main workflow plain terminal failure after retry",
+			args:              []string{"snyk", "retry-probe"},
+			terminalFailure:   true,
+			expectCommandRuns: 1,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var probeAttempts atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				if req.URL.Path != "/probe" {
+					w.WriteHeader(http.StatusOK)
+					return
+				}
+				if probeAttempts.Add(1) == 1 {
+					w.Header().Set("Content-Type", "application/vnd.api+json")
+					w.WriteHeader(http.StatusTooManyRequests)
+					_, err := io.WriteString(w, fmt.Sprintf(`{"jsonapi":{"version":"1.0"},"errors":[{"status":"429","code":"%s"}]}`, retryErrCode))
+					assert.NoError(t, err)
+					return
+				}
+				if tc.terminalFailure {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				_, err := io.WriteString(w, `{"ok":true}`)
+				assert.NoError(t, err)
+			}))
+			t.Cleanup(server.Close)
+
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
+			t.Setenv("LOCALAPPDATA", home)
+			t.Setenv("APPDATA", home)
+			t.Setenv("ProgramData", home)
+			t.Setenv("XDG_CONFIG_HOME", home)
+			t.Setenv("SNYK_CACHE_PATH", t.TempDir())
+			for _, key := range []string{
+				constants.SNYK_CONFIG_FILE_ENV,
+				constants.SNYK_CONFIG_PROFILE_ENV,
+				"SNYK_TIMEOUT_SECS",
+				constants.SNYK_OAUTH_ACCESS_TOKEN_ENV,
+				"INTERNAL_OAUTH_TOKEN_STORAGE",
+			} {
+				t.Setenv(key, "")
+				require.NoError(t, os.Unsetenv(key))
+			}
+			t.Setenv(constants.SNYK_ENDPOINT_ENV, server.URL)
+			t.Setenv(constants.SNYK_API_TOKEN_ENV, "test-token")
+			t.Setenv(constants.SNYK_ORG_ENV, testOrgID)
+			t.Setenv(constants.SNYK_ANALYTICS_DISABLED_ENV, "1")
+			t.Setenv("INTERNAL_NETWORK_REQUEST_RETRY_AFTER_SECONDS", "1")
+
+			oldArgs := append([]string{}, os.Args...)
+			os.Args = tc.args
+			defer func() { os.Args = oldArgs }()
+
+			probeID := workflow.NewWorkflowIdentifier("retry-probe")
+			fetchProbe := func(invocation workflow.InvocationContext) ([]byte, error) {
+				resp, err := invocation.GetNetworkAccess().GetHttpClient().Get(server.URL + "/probe")
+				if err != nil {
+					return nil, err
+				}
+				defer func() { assert.NoError(t, resp.Body.Close()) }()
+				body, err := io.ReadAll(resp.Body)
+				if err != nil {
+					return nil, err
+				}
+				if resp.StatusCode != http.StatusOK {
+					return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
+				}
+				return body, nil
+			}
+
+			var commandRuns, legacyRuns int
+			extension := func(engine workflow.Engine) error {
+				opts := workflow.ConfigurationOptionsFromFlagset(pflag.NewFlagSet("retry-probe", pflag.ContinueOnError))
+				if _, err := engine.Register(probeID, opts, func(invocation workflow.InvocationContext, _ []workflow.Data) ([]workflow.Data, error) {
+					commandRuns++
+					body, err := fetchProbe(invocation)
+					if err != nil {
+						return nil, err
+					}
+					contentType := "text/plain"
+					if invocation.GetConfiguration().GetBool(output_workflow.OUTPUT_CONFIG_KEY_JSON) {
+						contentType = output_workflow.JSON_MIME_TYPE
+					}
+					return []workflow.Data{workflow.NewData(workflow.NewTypeIdentifier(probeID, "result"), contentType, body)}, nil
+				}); err != nil {
+					return err
+				}
+
+				legacyOpts := workflow.ConfigurationOptionsFromFlagset(pflag.NewFlagSet("legacycli", pflag.ContinueOnError))
+				_, err := engine.Register(basic_workflows.WORKFLOWID_LEGACY_CLI, legacyOpts, func(invocation workflow.InvocationContext, _ []workflow.Data) ([]workflow.Data, error) {
+					legacyRuns++
+					body, err := fetchProbe(invocation)
+					if err != nil {
+						return nil, err
+					}
+					_, err = fmt.Fprintln(os.Stdout, string(body))
+					return nil, err
+				})
+				return err
+			}
+
+			var exitCode int
+			var stderr string
+			stdout := captureFile(t, &os.Stdout, func() {
+				stderr = captureFile(t, &os.Stderr, func() {
+					_, exitCode = execute([]workflow.ExtensionInit{extension})
+				})
+			})
+
+			assert.Equal(t, tc.expectCommandRuns, commandRuns)
+			assert.Equal(t, tc.expectLegacyRuns, legacyRuns)
+			assert.Equal(t, int32(2), probeAttempts.Load())
+			assert.Equal(t, 1, strings.Count(stderr, retryErrCode))
+			assert.NotContains(t, stdout, retryErrCode)
+
+			if tc.terminalFailure {
+				assert.Equal(t, constants.SNYK_EXIT_CODE_ERROR, exitCode)
+				assert.Contains(t, stdout, "unexpected status 403")
+				assert.NotContains(t, stderr, "unexpected status 403")
+				return
+			}
+
+			assert.Equal(t, constants.SNYK_EXIT_CODE_OK, exitCode)
+			if tc.expectJSON {
+				var parsed map[string]bool
+				require.NoError(t, json.Unmarshal([]byte(stdout), &parsed), "stdout must be valid JSON, got: %q", stdout)
+				assert.Equal(t, map[string]bool{"ok": true}, parsed)
+			} else {
+				assert.Equal(t, `{"ok":true}`, strings.TrimSpace(stdout))
+			}
+		})
+	}
 }
