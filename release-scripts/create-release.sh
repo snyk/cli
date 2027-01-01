@@ -60,6 +60,23 @@ if [[ "$CURRENT_MAJOR" -gt "$LATEST_MAJOR" || "$CURRENT_MINOR" -gt "$LATEST_MINO
     MAJOR_MINOR_BRANCH=release/${CURRENT_MAJOR}.${CURRENT_MINOR}
     git checkout -b $MAJOR_MINOR_BRANCH
 
+    abort_release_branch() {
+        echo "$1" >&2
+        git checkout -q "$RC_BRANCH"
+        git branch -D "$MAJOR_MINOR_BRANCH"
+        exit 1
+    }
+
+    # A shared SHA can make CircleCI link the RC commit to the stable workflow, so the release branch gets its own commit.
+    # commit-tree, not commit: `git commit` would also record whatever is staged.
+    if ! RELEASE_COMMIT=$(git commit-tree -S -p HEAD -m "chore: cut $MAJOR_MINOR_BRANCH from $RC_BRANCH" 'HEAD^{tree}'); then
+        abort_release_branch "Could not create a signed commit on '$MAJOR_MINOR_BRANCH', not pushing. Configure commit signing and try again."
+    fi
+    if ! grep -q '^gpgsig' <<< "$(git cat-file commit "$RELEASE_COMMIT")"; then
+        abort_release_branch "Commit on '$MAJOR_MINOR_BRANCH' is not signed, not pushing. Configure commit signing and try again."
+    fi
+    git reset -q --soft "$RELEASE_COMMIT" || abort_release_branch "Could not move '$MAJOR_MINOR_BRANCH' to the signed commit, not pushing."
+
     if [[ $DRY_RUN_MODE == true ]]; then
         echo "Dry running git push"
         git push --dry-run origin $MAJOR_MINOR_BRANCH
