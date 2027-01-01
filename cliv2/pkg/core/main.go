@@ -554,8 +554,12 @@ func (r *cliRun) displayError(ctx context.Context, err error, userInterface ui.U
 	}
 }
 
-func handleRetryNotification(engine workflow.Engine, logger *zerolog.Logger, err error) {
+func handleRetryNotification(engine workflow.Engine, logger *zerolog.Logger, err error, stderr io.Writer) {
 	if userInterface := engine.GetUserInterface(); userInterface != nil {
+		if _, isConsole := userInterface.(*consoleui.ConsoleUi); isConsole {
+			// The attached console UI may write errors to stdout, which must stay parseable.
+			userInterface = consoleui.New(consoleui.WithErrorOutput(stderr))
+		}
 		if outputErr := userInterface.OutputError(err); outputErr != nil {
 			logger.Warn().Err(outputErr).Msg("failed to show rate-limit retry warning")
 		}
@@ -735,7 +739,7 @@ func execute(additionalExts []workflow.ExtensionInit) (*cliRun, int) {
 		// Show UI warning, record in analytics, but don't collect as a command error.
 		var retryErr *middleware.RetryAttemptError
 		if errors.As(err, &retryErr) {
-			handleRetryNotification(r.engine, r.logger, err)
+			handleRetryNotification(r.engine, r.logger, err, os.Stderr)
 			return nil
 		}
 
