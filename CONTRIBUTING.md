@@ -226,28 +226,17 @@ that option in config; behaviour follows Jest's documentation for ignore pattern
 `testPathIgnorePatterns` applies to entire files only; it cannot skip individual `it()` blocks within a spec
 file.
 
-#### Skipping the embedded runtime check via CircleCI context
+#### Embedded runtime and dependency check
 
-The `check embedded runtime (Node.js/OpenSSL)` job reads the Node.js and OpenSSL versions from the built binaries,
-fails if the Node.js version differs from `.nvmrc`, and runs `snyk sbom test` on them (high and critical findings
-fail). It runs on `main`, `release*` and `*e2e*` branches, and `create deployment artifacts` requires it. The
-environment variable **`SKIP_BINARY_COMPOSITION_CHECK`** skips the whole check, for example to release while a
-finding has no upstream fix yet.
+The `scan SBOM (Node.js/OpenSSL, npm and Go)` job runs before the binaries are built. It downloads the Node.js base
+binaries that `pkg` embeds (`pkg-fetch`), reads the Node.js and OpenSSL versions from them, and fails if they differ
+from `.nvmrc`. It writes them as an SBOM, adds the npm and Go dependencies from the source (`snyk sbom`), and scans the
+SBOM with the shared `prodsec/sbom_create` and `prodsec/sbom_scan` orb commands (see the orb's
+`docs/sbom-scanning.md`). The scan runs reachability analysis. On `main` it uploads the results to an asset in Snyk,
+and on other branches it gates them with the orb's Enhanced Gating.
 
-##### CircleCI Setup
-
-- **Context**: Add the variable to the **`team-cli-workflow-context`** context, the same one used for
-  `TEST_SNYK_IGNORE_LIST`. The job has this context in its `context:` list in `.circleci/config.yml`
-- **Variable Name**: `SKIP_BINARY_COMPOSITION_CHECK`
-- **Value**: exactly `true`. Any other value (`false`, empty, `1`, `yes`, `True`) runs the check as normal
-- **Apply**: use "Rerun workflow from failed". The job reads the variable when it starts, and logs a warning
-  when it skips
-- **Afterwards**: delete the variable. While it is set, the check is off for every release and the job still
-  shows green
-
-##### Limitations
-
-The skip covers the Node.js version check and the vulnerability test together. It cannot skip only one of them.
+To ignore a finding, ignore it on that asset in the Snyk web interface. The next upload applies the ignore. `.snyk` file
+ignores are not applied to these findings.
 
 ### Smoke Tests
 

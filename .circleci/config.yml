@@ -44,7 +44,8 @@ parameters:
     default: 'snyk-env.sh'
 
 orbs:
-  prodsec: snyk/prodsec-orb@1
+  # TODO: dev orb for testing, switch back to snyk/prodsec-orb@1 when appropriate
+  prodsec: snyk/prodsec-orb@dev:76f0743c1e1bc9745fc729abd9ee6c7f211f3da6
   snyk: snyk/snyk@2.0.3
   aws-cli: circleci/aws-cli@5.4.1
   gh: circleci/github-cli@2.1.0
@@ -656,6 +657,25 @@ workflows:
               ignore:
                 - '/release.*/'
 
+      - sbom-scan:
+          name: scan SBOM (Node.js/OpenSSL, npm and Go)
+          go_target_os: linux
+          go_os: linux
+          go_arch: amd64
+          go_download_base_url: << pipeline.parameters.go_download_base_url >>
+          context:
+            - devex_cli
+            - endpoint-experience
+            - devex_cli_docker_hub
+            - team-cli-go-private-modules
+            - prodsec-orb-runtime
+          requires:
+            - prepare-build
+          filters:
+            branches:
+              ignore:
+                - '/release.*/'
+
       - test-node:
           context:
             - nodejs-install
@@ -1147,29 +1167,6 @@ workflows:
                 - '/release.*/'
                 - '/.*e2e.*/'
 
-      - binary-composition-check:
-          name: check embedded runtime (Node.js/OpenSSL)
-          context:
-            - team_hammerhead-cli
-            - devex_cli_docker_hub
-            - team-cli-workflow-context
-          requires:
-            - build linux amd64
-            - build linux arm64
-            - build linux fips amd64
-            - build linux fips arm64
-            - build alpine amd64
-            - build alpine arm64
-            - build macOS amd64
-            - build macOS arm64
-            - build windows amd64
-          filters:
-            branches:
-              only:
-                - main
-                - '/release.*/'
-                - '/.*e2e.*/'
-
       - create_deployment_artifacts:
           name: create deployment artifacts
           go_target_os: linux
@@ -1192,7 +1189,6 @@ workflows:
             - build linux static amd64
             - build linux static arm64
             - build fix & protect
-            - check embedded runtime (Node.js/OpenSSL)
           filters:
             branches:
               only:
@@ -2022,15 +2018,54 @@ jobs:
       - store_artifacts:
           path: test/reports
 
-  binary-composition-check:
+  sbom-scan:
+    parameters:
+      go_os:
+        type: string
+      go_target_os:
+        type: string
+      go_arch:
+        type: string
+      go_download_base_url:
+        type: string
+      go_version:
+        type: string
+        default: << pipeline.parameters.go_version >>
+      install_path:
+        type: string
+        default: '/tmp'
     executor: docker-amd64
     steps:
       - prepare-workspace
       - run:
-          name: Check Node.js/OpenSSL embedded in the binaries and test them as an SBOM
-          command: SNYK_TOKEN="${TEST_SNYK_TOKEN}" ./release-scripts/binary-composition-check.sh
+          name: Read the embedded Node.js/OpenSSL versions and write an SBOM
+          command: ./release-scripts/embedded-runtime-sbom.sh
+      - install-go:
+          go_os: << parameters.go_os >>
+          go_target_os: << parameters.go_target_os >>
+          go_arch: << parameters.go_arch >>
+          base_url: << parameters.go_download_base_url >>
+          go_version: << parameters.go_version >>
+          extraction_path: << parameters.install_path >>
+      - setup-go-private-modules
+      # TODO: decide whether to keep scanning the npm and Go dependencies here, or replace the open source scan in code-analysis
+      - prodsec/sbom_create:
+          output-file: /tmp/source.cdx.json
+          exclude: test,dist
+      - run:
+          name: Add the runtime components to the SBOM
+          command: |
+            jq --slurpfile runtime binary-releases/sbom/embedded-runtime.cdx.json '
+              .metadata.component."bom-ref" as $root
+              | ($runtime[0].components | map(."bom-ref")) as $refs
+              | .components += $runtime[0].components
+              | .dependencies |= (map(if .ref == $root then .dependsOn = ((.dependsOn // []) + $refs) else . end) + ($refs | map({ref: ., dependsOn: []})))
+            ' /tmp/source.cdx.json > binary-releases/sbom/cli.cdx.json
       - store_artifacts:
           path: binary-releases/sbom
+      - prodsec/sbom_scan:
+          sbom-file: binary-releases/sbom/cli.cdx.json
+          block-ignore-sla: true
 
   sign:
     parameters:
