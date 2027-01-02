@@ -5,6 +5,7 @@ export interface GoodResult {
   data: string;
   path: string;
   projectName?: string;
+  pluginWarnings?: string[];
 }
 
 export interface BadResult {

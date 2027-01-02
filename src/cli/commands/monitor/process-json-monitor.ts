@@ -9,6 +9,9 @@ export function processJsonMonitorResponse(
       if (result.projectName) {
         jsonData.projectName = result.projectName;
       }
+      if (result.pluginWarnings && result.pluginWarnings.length > 0) {
+        jsonData.pluginWarnings = result.pluginWarnings;
+      }
       return jsonData;
     }
     return { ok: false, error: result.data.message, path: result.path };

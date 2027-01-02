@@ -486,5 +486,73 @@ describe('extractDataToSendFromResults', () => {
       expect(parsedJson.docker?.os).toBeUndefined();
       expect(parsedJson.ok).toBe(true);
     });
+
+    it('should include pluginWarnings in JSON output when present', () => {
+      const mockResultWithWarnings = {
+        vulnerabilities: [],
+        ok: true,
+        dependencyCount: 5,
+        packageManager: 'apk',
+        scanResult: {
+          facts: [
+            {
+              type: 'pluginWarnings',
+              data: {
+                parameterChecks: [
+                  'Warning 1: Test warning message',
+                  'Warning 2: Another test warning',
+                ],
+              },
+            },
+          ],
+        },
+      };
+
+      const options = {
+        json: true,
+        docker: true,
+      } as Options;
+
+      const res = extractDataToSendFromResults(
+        [mockResultWithWarnings],
+        [mockResultWithWarnings],
+        options,
+      );
+
+      const parsedJson = JSON.parse(res.stringifiedJsonData);
+      expect(parsedJson.pluginWarnings).toBeDefined();
+      expect(parsedJson.pluginWarnings).toEqual([
+        'Warning 1: Test warning message',
+        'Warning 2: Another test warning',
+      ]);
+      expect(parsedJson.ok).toBe(true);
+    });
+
+    it('should not include pluginWarnings in JSON output when not present', () => {
+      const mockResultWithoutWarnings = {
+        vulnerabilities: [],
+        ok: true,
+        dependencyCount: 5,
+        packageManager: 'apk',
+        scanResult: {
+          facts: [],
+        },
+      };
+
+      const options = {
+        json: true,
+        docker: true,
+      } as Options;
+
+      const res = extractDataToSendFromResults(
+        [mockResultWithoutWarnings],
+        [mockResultWithoutWarnings],
+        options,
+      );
+
+      const parsedJson = JSON.parse(res.stringifiedJsonData);
+      expect(parsedJson.pluginWarnings).toBeUndefined();
+      expect(parsedJson.ok).toBe(true);
+    });
   });
 });
